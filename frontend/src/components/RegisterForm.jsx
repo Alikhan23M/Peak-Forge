@@ -257,7 +257,7 @@ export default function RegisterForm({ selectedPlan, selectedCourse, selectedEve
         )}
 
         {/* Form Container */}
-        <div className="max-w-4xl mx-auto bg-[#161616] border border-white/10 rounded-3xl p-6 sm:p-10 lg:p-12 shadow-2xl">
+        <div className="max-w-4xl mx-auto bg-[#161616] border border-white/10 rounded-3xl p-4 sm:p-8 lg:p-12 shadow-2xl">
           {/* Registration Type Selector Tabs */}
           <div className="mb-8">
             <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">
@@ -364,12 +364,12 @@ export default function RegisterForm({ selectedPlan, selectedCourse, selectedEve
                   {courses.length === 0 ? (
                     <div className="py-3 text-sm text-gray-400">Loading courses...</div>
                   ) : (
-                    <select
-                      name="courseId"
-                      value={formData.courseId}
-                      onChange={handleChange}
-                      className="w-full bg-[#1A1A1A] border border-white/10 rounded-xl px-4 py-3 text-sm font-bold text-white focus:outline-none focus:border-[#E8472A]"
-                    >
+                      <select
+                        name="courseId"
+                        value={formData.courseId}
+                        onChange={handleChange}
+                        className="w-full max-w-full bg-[#1A1A1A] border border-white/10 rounded-xl px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-[#E8472A] truncate"
+                      >
                       {courses.map((c) => (
                         <option key={c._id} value={c._id}>
                           {c.code ? `[${c.code}] ` : ''}{c.title} ({c.duration}) — PKR {c.price?.toLocaleString()}
@@ -397,12 +397,12 @@ export default function RegisterForm({ selectedPlan, selectedCourse, selectedEve
                   {events.length === 0 ? (
                     <div className="py-3 text-sm text-gray-400">Loading upcoming clinics...</div>
                   ) : (
-                    <select
-                      name="eventId"
-                      value={formData.eventId}
-                      onChange={handleChange}
-                      className="w-full bg-[#1A1A1A] border border-white/10 rounded-xl px-4 py-3 text-sm font-bold text-white focus:outline-none focus:border-[#E8472A]"
-                    >
+                      <select
+                        name="eventId"
+                        value={formData.eventId}
+                        onChange={handleChange}
+                        className="w-full max-w-full bg-[#1A1A1A] border border-white/10 rounded-xl px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-[#E8472A] truncate"
+                      >
                       {events.map((ev) => (
                         <option key={ev._id} value={ev._id}>
                           [{ev.eventType}] {ev.title} ({ev.date} - {ev.city}) — {ev.price ? `PKR ${ev.price.toLocaleString()}` : 'FREE ENTRY'}

@@ -284,7 +284,7 @@ export default function FitnessTools() {
           {/* TOOL 1: 1-REP MAX (1RM) ESTIMATOR */}
           {/* ───────────────────────────────────────────────────────────────── */}
           {activeTool === '1rm' && (
-            <div className="bg-[#141414] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl animate-in fade-in duration-300">
+            <div className="bg-[#141414] border border-white/10 rounded-3xl p-5 sm:p-10 shadow-2xl animate-in fade-in duration-300">
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-8 border-b border-white/10">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#E8472A] bg-[#E8472A]/10 px-2.5 py-1 rounded-md border border-[#E8472A]/30">
@@ -298,7 +298,7 @@ export default function FitnessTools() {
                   </p>
                 </div>
 
-                <div className="bg-gradient-to-br from-[#241715] to-[#1a1a1a] border border-[#E8472A]/40 rounded-2xl p-5 text-center min-w-[200px] shadow-lg">
+                <div className="w-full lg:w-auto bg-gradient-to-br from-[#241715] to-[#1a1a1a] border border-[#E8472A]/40 rounded-2xl p-5 text-center min-w-[200px] shadow-lg">
                   <span className="text-[11px] uppercase tracking-wider text-gray-400 font-bold block">
                     Estimated 1RM
                   </span>
@@ -385,7 +385,32 @@ export default function FitnessTools() {
                   Prescribed Training Loads &amp; Rep Ranges
                 </h4>
 
-                <div className="overflow-x-auto">
+                {/* Mobile Card Stack (no horizontal overflow on <640px) */}
+                <div className="sm:hidden space-y-2.5">
+                  {percentages.map((p) => {
+                    const targetW = Math.round((estimated1RM * p.pct) / 100);
+                    return (
+                      <div
+                        key={p.pct}
+                        className="p-3.5 rounded-2xl bg-[#191919] border border-white/10 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-white">{p.pct}% 1RM</span>
+                            <span className="text-[11px] text-gray-400 font-semibold">&bull; {p.reps}</span>
+                          </div>
+                          <p className="text-[11px] text-gray-400 mt-1 leading-snug">{p.focus}</p>
+                        </div>
+                        <div className="font-display font-extrabold text-xl text-[#E8472A] shrink-0 text-right">
+                          {targetW} <span className="text-xs font-normal text-gray-400">{rmUnit}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop / Tablet Matrix Table */}
+                <div className="hidden sm:block overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#1A1A1A] uppercase tracking-wider text-gray-400 border-b border-white/10">
                       <tr>
@@ -426,7 +451,7 @@ export default function FitnessTools() {
           {/* TOOL 2: TDEE & MACRO PERIODIZATION */}
           {/* ───────────────────────────────────────────────────────────────── */}
           {activeTool === 'tdee' && (
-            <div className="bg-[#141414] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl animate-in fade-in duration-300">
+            <div className="bg-[#141414] border border-white/10 rounded-3xl p-5 sm:p-10 shadow-2xl animate-in fade-in duration-300">
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-8 border-b border-white/10">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/30">
@@ -440,7 +465,7 @@ export default function FitnessTools() {
                   </p>
                 </div>
 
-                <div className="bg-gradient-to-br from-[#1b261d] to-[#161616] border border-emerald-500/40 rounded-2xl p-5 text-center min-w-[220px] shadow-lg">
+                <div className="w-full lg:w-auto bg-gradient-to-br from-[#1b261d] to-[#161616] border border-emerald-500/40 rounded-2xl p-5 text-center min-w-[220px] shadow-lg">
                   <span className="text-[11px] uppercase tracking-wider text-gray-400 font-bold block">
                     Target Daily Energy
                   </span>
@@ -605,7 +630,7 @@ export default function FitnessTools() {
           {/* TOOL 3: KARVONEN HEART RATE ZONES */}
           {/* ───────────────────────────────────────────────────────────────── */}
           {activeTool === 'zones' && (
-            <div className="bg-[#141414] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl animate-in fade-in duration-300">
+            <div className="bg-[#141414] border border-white/10 rounded-3xl p-5 sm:p-10 shadow-2xl animate-in fade-in duration-300">
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-8 border-b border-white/10">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-rose-400 bg-rose-500/10 px-2.5 py-1 rounded-md border border-rose-500/30">
@@ -619,7 +644,7 @@ export default function FitnessTools() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div className="w-full lg:w-auto grid grid-cols-2 sm:flex items-center gap-3 sm:gap-4">
                   <div className="bg-[#181818] border border-white/10 rounded-2xl p-4 text-center">
                     <span className="text-[10px] text-gray-400 uppercase font-semibold block">Max Heart Rate</span>
                     <span className="font-display text-3xl font-extrabold text-white">{maxHR} <span className="text-xs text-gray-500">BPM</span></span>
@@ -682,7 +707,7 @@ export default function FitnessTools() {
                       </p>
                     </div>
 
-                    <div className="text-right shrink-0">
+                    <div className="text-left md:text-right shrink-0">
                       <span className="text-xs text-gray-400 block font-body">Target Heart Rate</span>
                       <span className="font-display text-2xl font-black text-white">
                         {z.range}
@@ -698,7 +723,7 @@ export default function FitnessTools() {
           {/* TOOL 4: ATHLETIC BMI & COMPOSITION */}
           {/* ───────────────────────────────────────────────────────────────── */}
           {activeTool === 'bmi' && (
-            <div className="bg-[#141414] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl animate-in fade-in duration-300">
+            <div className="bg-[#141414] border border-white/10 rounded-3xl p-5 sm:p-10 shadow-2xl animate-in fade-in duration-300">
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-8 border-b border-white/10">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-purple-400 bg-purple-500/10 px-2.5 py-1 rounded-md border border-purple-500/30">
@@ -712,7 +737,7 @@ export default function FitnessTools() {
                   </p>
                 </div>
 
-                <div className="bg-gradient-to-br from-[#241a2e] to-[#161616] border border-purple-500/40 rounded-2xl p-5 text-center min-w-[200px] shadow-lg">
+                <div className="w-full lg:w-auto bg-gradient-to-br from-[#241a2e] to-[#161616] border border-purple-500/40 rounded-2xl p-5 text-center min-w-[200px] shadow-lg">
                   <span className="text-[11px] uppercase tracking-wider text-gray-400 font-bold block">
                     Calculated BMI
                   </span>
@@ -773,7 +798,7 @@ export default function FitnessTools() {
           {/* TOOL 5: WILKS / DOTS STRENGTH SCORE */}
           {/* ───────────────────────────────────────────────────────────────── */}
           {activeTool === 'wilks' && (
-            <div className="bg-[#141414] border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl animate-in fade-in duration-300">
+            <div className="bg-[#141414] border border-white/10 rounded-3xl p-5 sm:p-10 shadow-2xl animate-in fade-in duration-300">
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-8 border-b border-white/10">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-md border border-amber-500/30">
@@ -787,7 +812,7 @@ export default function FitnessTools() {
                   </p>
                 </div>
 
-                <div className="bg-gradient-to-br from-[#2a2214] to-[#161616] border border-amber-500/40 rounded-2xl p-5 text-center min-w-[200px] shadow-lg">
+                <div className="w-full lg:w-auto bg-gradient-to-br from-[#2a2214] to-[#161616] border border-amber-500/40 rounded-2xl p-5 text-center min-w-[200px] shadow-lg">
                   <span className="text-[11px] uppercase tracking-wider text-gray-400 font-bold block">
                     DOTS Score
                   </span>

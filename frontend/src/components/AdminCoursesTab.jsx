@@ -3,7 +3,8 @@ import {
   GraduationCap, Plus, Edit2, Trash2, CheckCircle2, XCircle, Search,
   Filter, AlertCircle, Loader2, Sparkles, Image as ImageIcon, X, BookOpen, Clock, Tag
 } from 'lucide-react';
-import api from '../api/axiosInstance';
+import api, { resolveAssetUrl } from '../api/axiosInstance';
+import ConfirmModal from './ConfirmModal';
 
 export default function AdminCoursesTab({ showToast }) {
   const [courses, setCourses] = useState([]);
@@ -13,6 +14,8 @@ export default function AdminCoursesTab({ showToast }) {
   const [search, setSearch] = useState('');
   const [levelFilter, setLevelFilter] = useState('All');
   const [submitting, setSubmitting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
 
@@ -65,7 +68,7 @@ export default function AdminCoursesTab({ showToast }) {
         isPopular: !!course.isPopular,
         isActive: course.isActive !== undefined ? course.isActive : true,
       });
-      setImagePreview(course.imageUrl ? `http://localhost:5000${course.imageUrl}` : null);
+      setImagePreview(resolveAssetUrl(course.imageUrl));
     } else {
       setEditingCourse(null);
       setForm({
@@ -150,15 +153,24 @@ export default function AdminCoursesTab({ showToast }) {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this course offering?')) return;
+  const handleDelete = (id) => {
+    const course = courses.find((c) => c._id === id);
+    setDeleteTarget(course || { _id: id, title: 'this course offering' });
+  };
+
+  const confirmDeleteCourse = async () => {
+    if (!deleteTarget) return;
     try {
-      await api.delete(`/courses/${id}`);
-      setCourses((prev) => prev.filter((c) => c._id !== id));
+      setDeleting(true);
+      await api.delete(`/courses/${deleteTarget._id}`);
+      setCourses((prev) => prev.filter((c) => c._id !== deleteTarget._id));
       showToast('Course deleted');
+      setDeleteTarget(null);
     } catch (err) {
       console.error(err);
       showToast('Failed to delete course', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -223,7 +235,7 @@ export default function AdminCoursesTab({ showToast }) {
         </div>
       </div>
 
-      {/* Table / Grid */}
+      {/* Table / Mobile Cards */}
       <div className="bg-[#1A1A1A] border border-white/5 rounded-2xl overflow-hidden">
         {loading ? (
           <div className="py-16 text-center text-gray-400 flex flex-col items-center justify-center gap-3">
@@ -235,106 +247,188 @@ export default function AdminCoursesTab({ showToast }) {
             No courses found matching your criteria.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-gray-400 bg-black/20">
-                  <th className="py-3.5 px-5">Course / Code</th>
-                  <th className="py-3.5 px-5">Tier & Level</th>
-                  <th className="py-3.5 px-5">Duration & Format</th>
-                  <th className="py-3.5 px-5">Tuition Fee</th>
-                  <th className="py-3.5 px-5">Credential</th>
-                  <th className="py-3.5 px-5">Status</th>
-                  <th className="py-3.5 px-5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5 text-xs">
-                {filteredCourses.map((c) => (
-                  <tr key={c._id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-3">
-                        {c.imageUrl ? (
-                          <img
-                            src={`http://localhost:5000${c.imageUrl}`}
-                            alt={c.title}
-                            className="w-10 h-10 object-cover rounded-lg border border-white/10 shrink-0"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center text-[#E8472A] shrink-0">
-                            <BookOpen className="w-5 h-5" />
-                          </div>
-                        )}
-                        <div>
-                          <div className="font-semibold text-white flex items-center gap-2">
-                            <span>{c.title}</span>
-                            {c.isPopular && (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#E8472A]/20 text-[#E8472A] border border-[#E8472A]/30">
-                                Most Enrolled
-                              </span>
-                            )}
-                          </div>
+          <>
+            {/* Mobile Stacked Cards */}
+            <div className="md:hidden divide-y divide-white/10">
+              {filteredCourses.map((c) => (
+                <div key={c._id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {c.imageUrl ? (
+                        <img
+                          src={resolveAssetUrl(c.imageUrl)}
+                          alt={c.title}
+                          className="w-11 h-11 object-cover rounded-lg border border-white/10 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-11 h-11 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center text-[#E8472A] shrink-0">
+                          <BookOpen className="w-5 h-5" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm text-white leading-snug">{c.title}</div>
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
                           <span className="text-[11px] font-mono text-[#E8472A]">{c.code}</span>
+                          {c.isPopular && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#E8472A]/20 text-[#E8472A] border border-[#E8472A]/30">
+                              Most Enrolled
+                            </span>
+                          )}
                         </div>
                       </div>
-                    </td>
-
-                    <td className="py-4 px-5">
-                      <span className="inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/5 text-gray-300 border border-white/10">
-                        {c.level}
+                    </div>
+                    {c.isActive ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950/60 text-emerald-300 border border-emerald-500/30 shrink-0">
+                        <CheckCircle2 className="w-3 h-3" /> Active
                       </span>
-                    </td>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-gray-400 border border-zinc-700 shrink-0">
+                        <XCircle className="w-3 h-3" /> Draft
+                      </span>
+                    )}
+                  </div>
 
-                    <td className="py-4 px-5 text-gray-300">
-                      <div className="flex items-center gap-1.5 font-medium text-white">
-                        <Clock className="w-3.5 h-3.5 text-gray-400" />
-                        <span>{c.duration}</span>
-                      </div>
-                      <div className="text-[11px] text-gray-400 line-clamp-1 mt-0.5">{c.format}</div>
-                    </td>
+                  <div className="grid grid-cols-2 gap-2.5 text-xs bg-black/25 rounded-xl p-3 border border-white/5">
+                    <div>
+                      <span className="text-[10px] uppercase text-gray-500 block">Tier & Level</span>
+                      <span className="text-gray-200 font-medium">{c.level}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase text-gray-500 block">Tuition Fee</span>
+                      <span className="font-display font-bold text-[#E8472A]">PKR {c.price?.toLocaleString()}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase text-gray-500 block">Duration</span>
+                      <span className="text-gray-200">{c.duration}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase text-gray-500 block">Credential</span>
+                      <span className="text-gray-300 line-clamp-1">{c.certificationIssued || 'Course Certificate'}</span>
+                    </div>
+                  </div>
 
-                    <td className="py-4 px-5 font-display text-base font-extrabold text-[#E8472A]">
-                      PKR {c.price?.toLocaleString()}
-                    </td>
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      onClick={() => openModal(c)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-200 text-xs font-semibold cursor-pointer"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      onClick={() => handleDelete(c._id)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
 
-                    <td className="py-4 px-5 text-gray-300">
-                      <span className="text-[11px] text-gray-300">{c.certificationIssued || 'Course Certificate'}</span>
-                    </td>
-
-                    <td className="py-4 px-5">
-                      {c.isActive ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950/60 text-emerald-300 border border-emerald-500/30">
-                          <CheckCircle2 className="w-3 h-3" /> Active
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-gray-400 border border-zinc-700">
-                          <XCircle className="w-3 h-3" /> Draft
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="py-4 px-5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          onClick={() => openModal(c)}
-                          className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white transition-colors cursor-pointer"
-                          title="Edit Course"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(c._id)}
-                          className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/20 transition-colors cursor-pointer"
-                          title="Delete Course"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-gray-400 bg-black/20">
+                    <th className="py-3.5 px-5">Course / Code</th>
+                    <th className="py-3.5 px-5">Tier & Level</th>
+                    <th className="py-3.5 px-5">Duration & Format</th>
+                    <th className="py-3.5 px-5">Tuition Fee</th>
+                    <th className="py-3.5 px-5">Credential</th>
+                    <th className="py-3.5 px-5">Status</th>
+                    <th className="py-3.5 px-5 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-white/5 text-xs">
+                  {filteredCourses.map((c) => (
+                    <tr key={c._id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="py-4 px-5">
+                        <div className="flex items-center gap-3">
+                          {c.imageUrl ? (
+                            <img
+                              src={resolveAssetUrl(c.imageUrl)}
+                              alt={c.title}
+                              className="w-10 h-10 object-cover rounded-lg border border-white/10 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center text-[#E8472A] shrink-0">
+                              <BookOpen className="w-5 h-5" />
+                            </div>
+                          )}
+                          <div>
+                            <div className="font-semibold text-white flex items-center gap-2">
+                              <span>{c.title}</span>
+                              {c.isPopular && (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#E8472A]/20 text-[#E8472A] border border-[#E8472A]/30">
+                                  Most Enrolled
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[11px] font-mono text-[#E8472A]">{c.code}</span>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-4 px-5">
+                        <span className="inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/5 text-gray-300 border border-white/10">
+                          {c.level}
+                        </span>
+                      </td>
+
+                      <td className="py-4 px-5 text-gray-300">
+                        <div className="flex items-center gap-1.5 font-medium text-white">
+                          <Clock className="w-3.5 h-3.5 text-gray-400" />
+                          <span>{c.duration}</span>
+                        </div>
+                        <div className="text-[11px] text-gray-400 line-clamp-1 mt-0.5">{c.format}</div>
+                      </td>
+
+                      <td className="py-4 px-5 font-display text-base font-extrabold text-[#E8472A]">
+                        PKR {c.price?.toLocaleString()}
+                      </td>
+
+                      <td className="py-4 px-5 text-gray-300">
+                        <span className="text-[11px] text-gray-300">{c.certificationIssued || 'Course Certificate'}</span>
+                      </td>
+
+                      <td className="py-4 px-5">
+                        {c.isActive ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950/60 text-emerald-300 border border-emerald-500/30">
+                            <CheckCircle2 className="w-3 h-3" /> Active
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-gray-400 border border-zinc-700">
+                            <XCircle className="w-3 h-3" /> Draft
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-4 px-5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            onClick={() => openModal(c)}
+                            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white transition-colors cursor-pointer"
+                            title="Edit Course"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(c._id)}
+                            className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/20 transition-colors cursor-pointer"
+                            title="Delete Course"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
@@ -557,6 +651,18 @@ export default function AdminCoursesTab({ showToast }) {
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Popup */}
+      <ConfirmModal
+        isOpen={!!deleteTarget}
+        title="Delete Course Offering?"
+        message="Are you sure you want to permanently delete this academy course? This action cannot be undone."
+        itemName={deleteTarget ? `${deleteTarget.code ? `[${deleteTarget.code}] ` : ''}${deleteTarget.title}` : ''}
+        confirmText="Delete Course"
+        loading={deleting}
+        onConfirm={confirmDeleteCourse}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

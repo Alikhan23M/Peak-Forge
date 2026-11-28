@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Dumbbell, MapPin, Phone, Mail, Clock, ArrowUp, Lock, ShieldCheck, GraduationCap, Award } from 'lucide-react';
-import { TwitterIcon, FacebookIcon, InstagramIcon, YoutubeIcon, WhatsAppIcon } from '../components/SocialIcons';
+import { MapPin, Mail, ArrowUp, Lock, ShieldCheck, UserCheck, Dumbbell, ArrowRight } from 'lucide-react';
+import { WhatsAppIcon, getActiveSocialLinks } from '../components/SocialIcons';
 import Navbar from '../components/Navbar';
 import Hero from '../components/Hero';
 import CoursesSection from '../components/CoursesSection';
@@ -20,13 +20,15 @@ export default function Home() {
 
   const [settings, setSettings] = useState({
     address: 'PeakForge Strength & Conditioning Academy, Main Jahangira Road, Near Educator School Panjpir, Swabi',
-    email: 'finessfactoryGYm@gmail.com',
+    email: 'admin@peakforge.com',
     phone: '+92 313 9000000',
     whatsapp: '+92 313 9000000',
-    weekdayHours: 'Monday – Saturday: 6:00 AM – 11:30 PM',
-    sundayHours: 'Sunday: 4:00 PM – 10:00 PM',
-    hoursNote: 'Evidence-Based S&C Education & Athletic Facility',
-    facebookUrl: 'https://www.facebook.com/share/1NUvECVRiR/',
+    facebookUrl: '',
+    instagramUrl: '',
+    youtubeUrl: '',
+    twitterUrl: '',
+    tiktokUrl: '',
+    linkedinUrl: '',
   });
 
   useEffect(() => {
@@ -47,8 +49,9 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const cleanWhatsapp = (settings.whatsapp || '+92 313 9000000').replace(/[^0-9]/g, '');
-  const whatsappLink = `https://wa.me/${cleanWhatsapp}`;
+  const cleanWhatsapp = (settings.whatsapp || '').replace(/[^0-9]/g, '');
+  const whatsappLink = cleanWhatsapp ? `https://wa.me/${cleanWhatsapp}` : '';
+  const activeSocials = getActiveSocialLinks(settings);
 
   return (
     <div className="min-h-screen bg-[#111111] text-white flex flex-col selection:bg-[#E8472A] selection:text-white relative">
@@ -97,18 +100,20 @@ export default function Home() {
       </main>
 
       {/* Floating WhatsApp Contact Button (Icon Only) */}
-      <aside aria-label="Quick WhatsApp Contact" className="fixed bottom-6 right-6 z-40">
-        <a
-          href={whatsappLink}
-          target="_blank"
-          rel="noreferrer"
-          className="w-14 h-14 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded-full shadow-2xl transition-all duration-300 hover:scale-110 border border-emerald-400/40"
-          title="Chat with PeakForge Academy on WhatsApp"
-          aria-label="Chat on WhatsApp"
-        >
-          <WhatsAppIcon className="w-7 h-7 text-white" />
-        </a>
-      </aside>
+      {whatsappLink && (
+        <aside aria-label="Quick WhatsApp Contact" className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
+          <a
+            href={whatsappLink}
+            target="_blank"
+            rel="noreferrer"
+            className="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded-full shadow-2xl transition-all duration-300 hover:scale-110 border border-emerald-400/40"
+            title="Chat with PeakForge Academy on WhatsApp"
+            aria-label="Chat on WhatsApp"
+          >
+            <WhatsAppIcon className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+          </a>
+        </aside>
+      )}
 
       {/* Footer */}
       <footer className="bg-[#0A0A0A] border-t border-white/10 pt-16 pb-8 text-gray-400">
@@ -140,39 +145,25 @@ export default function Home() {
               </p>
 
               {/* Social Channels */}
-              <div className="flex items-center gap-2 pt-2">
-                <a
-                  href={settings.facebookUrl || 'https://www.facebook.com/share/1NUvECVRiR/'}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-9 h-9 rounded-full bg-white/5 hover:bg-[#E8472A] flex items-center justify-center text-gray-300 hover:text-white transition-colors"
-                  title="Academy Facebook"
-                >
-                  <FacebookIcon className="w-4 h-4" />
-                </a>
-
-                <a
-                  href={whatsappLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-9 h-9 rounded-full bg-white/5 hover:bg-emerald-600 flex items-center justify-center text-gray-300 hover:text-white transition-colors"
-                  title="Direct Admissions WhatsApp"
-                >
-                  <WhatsAppIcon className="w-4 h-4" />
-                </a>
-
-                {settings.instagramUrl && (
-                  <a
-                    href={settings.instagramUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="w-9 h-9 rounded-full bg-white/5 hover:bg-[#E8472A] flex items-center justify-center text-gray-300 hover:text-white transition-colors"
-                    title="Instagram Profile"
-                  >
-                    <InstagramIcon className="w-4 h-4" />
-                  </a>
-                )}
-              </div>
+              {activeSocials.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pt-2">
+                  {activeSocials.map(({ key, label, href, Icon }) => (
+                    <a
+                      key={key}
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-gray-300 hover:text-white transition-colors ${
+                        key === 'whatsapp' ? 'hover:bg-emerald-600' : 'hover:bg-[#E8472A]'
+                      }`}
+                      title={label}
+                      aria-label={label}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Column 2: Quick Navigation */}
@@ -220,10 +211,10 @@ export default function Home() {
                 <li className="flex items-center gap-3">
                   <Mail className="w-4 h-4 text-[#E8472A] shrink-0" />
                   <a
-                    href={`mailto:${settings.email || 'finessfactoryGYm@gmail.com'}`}
+                    href={`mailto:${settings.email || 'admin@peakforge.com'}`}
                     className="hover:text-[#E8472A] transition-colors font-medium break-all"
                   >
-                    {settings.email || 'finessfactoryGYm@gmail.com'}
+                    {settings.email || 'admin@peakforge.com'}
                   </a>
                 </li>
 
@@ -239,29 +230,35 @@ export default function Home() {
               </ul>
             </div>
 
-            {/* Column 4: Hours & Academic Accreditation */}
+            {/* Column 4: Portals & Academy Tools */}
             <div>
               <h4 className="font-display text-base font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#E8472A] pl-3">
-                Operational Timings
+                Portals &amp; Resources
               </h4>
-              <ul className="space-y-2.5 text-xs text-gray-400">
-                <li className="flex items-start gap-2.5">
-                  <Clock className="w-4 h-4 text-[#E8472A] shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-white font-medium block">Weekdays &amp; Saturday</span>
-                    <span className="text-[11px] text-gray-400">
-                      {settings.weekdayHours}
-                    </span>
-                  </div>
+              <ul className="space-y-2.5 text-xs text-gray-400 font-medium">
+                <li>
+                  <Link to="/portal" className="inline-flex items-center gap-2 hover:text-[#E8472A] text-white transition-colors">
+                    <UserCheck className="w-3.5 h-3.5 text-[#E8472A] shrink-0" />
+                    <span>Client &amp; Student Portal</span>
+                  </Link>
                 </li>
-                <li className="flex items-start gap-2.5 pt-1">
-                  <Clock className="w-4 h-4 text-[#E8472A] shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-white font-medium block">Sunday Hours</span>
-                    <span className="text-[11px] text-gray-400">
-                      {settings.sundayHours}
-                    </span>
-                  </div>
+                <li>
+                  <Link to="/verify" className="inline-flex items-center gap-2 hover:text-[#E8472A] transition-colors">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>Certificate Verification Registry</span>
+                  </Link>
+                </li>
+                <li>
+                  <a href="#fitness-tools" className="inline-flex items-center gap-2 hover:text-[#E8472A] transition-colors">
+                    <Dumbbell className="w-3.5 h-3.5 text-[#E8472A] shrink-0" />
+                    <span>1RM, TDEE &amp; DOTS Evaluators</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#enroll" className="inline-flex items-center gap-2 hover:text-[#E8472A] transition-colors">
+                    <ArrowRight className="w-3.5 h-3.5 text-[#E8472A] shrink-0" />
+                    <span>Admissions Desk</span>
+                  </a>
                 </li>
               </ul>
 
@@ -275,28 +272,28 @@ export default function Home() {
           </div>
 
           {/* Bottom Copyright, Discreet Admin Login & Back-to-Top */}
-          <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400">
+          <div className="pt-8 pb-16 sm:pb-2 md:pr-16 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400 text-center sm:text-left">
             <p>
               &copy; {new Date().getFullYear()} PeakForge Strength &amp; Conditioning Academy. All rights reserved. Panjpir, Swabi.
             </p>
 
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-6 shrink-0">
               <Link
                 to="/admin/login"
-                className="inline-flex items-center gap-1.5 text-gray-500 hover:text-gray-300 transition-colors text-[11px] font-medium"
+                className="inline-flex items-center gap-1.5 text-gray-500 hover:text-gray-300 transition-colors text-[11px] font-medium whitespace-nowrap"
                 title="Staff & Management Access"
               >
-                <Lock className="w-3.5 h-3.5 text-gray-500 group-hover:text-gray-300" />
+                <Lock className="w-3.5 h-3.5 text-gray-500 group-hover:text-gray-300 shrink-0" />
                 <span>Admin Login</span>
               </Link>
 
               <button
                 type="button"
                 onClick={scrollToTop}
-                className="inline-flex items-center gap-1.5 text-gray-400 hover:text-[#E8472A] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-gray-400 hover:text-[#E8472A] transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Back to top</span>
-                <ArrowUp className="w-3.5 h-3.5" />
+                <ArrowUp className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
           </div>

@@ -3,9 +3,9 @@ const mongoose = require('mongoose');
 const gymSettingsSchema = new mongoose.Schema({
   gymFee: {
     type: Number,
-    required: [true, 'Compulsory one-time gym fee is required'],
+    required: [true, 'Compulsory one-time admission fee is required'],
     default: 2000,
-    min: [0, 'Gym fee cannot be negative'],
+    min: [0, 'Admission fee cannot be negative'],
   },
   monthlyFee: {
     type: Number,
@@ -13,15 +13,9 @@ const gymSettingsSchema = new mongoose.Schema({
     default: 3000,
     min: [0, 'Monthly fee cannot be negative'],
   },
-  lockerFee: {
-    type: Number,
-    required: [true, 'Locker fee is required'],
-    default: 500,
-    min: [0, 'Locker fee cannot be negative'],
-  },
   description: {
     type: String,
-    default: 'Standard compulsory gym admission and monthly maintenance charges.',
+    default: 'Standard academy admission and monthly training charges.',
   },
   // Address & Contacts
   address: {
@@ -30,7 +24,7 @@ const gymSettingsSchema = new mongoose.Schema({
   },
   email: {
     type: String,
-    default: 'finessfactoryGYm@gmail.com',
+    default: 'admin@peakforge.com',
   },
   phone: {
     type: String,
@@ -39,19 +33,6 @@ const gymSettingsSchema = new mongoose.Schema({
   whatsapp: {
     type: String,
     default: '+92 313 9000000',
-  },
-  // Opening Hours (Admin configurable, Men's Gym)
-  weekdayHours: {
-    type: String,
-    default: 'Monday – Saturday: 6:00 AM – 11:30 PM',
-  },
-  sundayHours: {
-    type: String,
-    default: 'Sunday: 4:00 PM – 10:00 PM',
-  },
-  hoursNote: {
-    type: String,
-    default: 'Men-Only Fitness Facility (Open 7 Days)',
   },
   // Social Media Profiles
   facebookUrl: {
@@ -67,6 +48,14 @@ const gymSettingsSchema = new mongoose.Schema({
     default: '',
   },
   twitterUrl: {
+    type: String,
+    default: '',
+  },
+  tiktokUrl: {
+    type: String,
+    default: '',
+  },
+  linkedinUrl: {
     type: String,
     default: '',
   },

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import {
-  MapPin, Phone, Mail, Clock, Send, MessageSquare,
-  CheckCircle2, AlertCircle, ShieldCheck, HelpCircle
+  MapPin, Phone, Mail, Send, MessageSquare,
+  CheckCircle2, AlertCircle
 } from 'lucide-react';
-import { WhatsAppIcon, FacebookIcon, InstagramIcon } from './SocialIcons';
+import api from '../api/axiosInstance';
+import { WhatsAppIcon, getActiveSocialLinks } from './SocialIcons';
 
 export default function ContactSection({ settings }) {
   const [formData, setFormData] = useState({
@@ -15,12 +16,14 @@ export default function ContactSection({ settings }) {
 
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(null);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
+    setErrorMessage(null);
+    try {
+      await api.post('/inquiries', formData);
       setSubmitted(true);
       setFormData({
         name: '',
@@ -28,15 +31,22 @@ export default function ContactSection({ settings }) {
         category: 'Course Enrollment Inquiry',
         message: '',
       });
-    }, 600);
+    } catch (err) {
+      console.error('Inquiry submission failed:', err);
+      setErrorMessage(
+        err.response?.data?.message || 'Could not send your inquiry right now. Please try WhatsApp or try again shortly.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const address = settings?.address || 'PeakForge Strength & Conditioning Academy, Main Jahangira Road, Near Educator School Panjpir, Swabi';
-  const email = settings?.email || 'finessfactoryGYm@gmail.com';
+  const email = settings?.email || 'admin@peakforge.com';
   const phone = settings?.phone || '+92 313 9000000';
   const whatsappNumber = (settings?.whatsapp || '+92 313 9000000').replace(/[^0-9]/g, '');
   const whatsappUrl = `https://wa.me/${whatsappNumber}`;
-  const facebookUrl = settings?.facebookUrl || 'https://www.facebook.com/share/1NUvECVRiR/';
+  const activeSocials = getActiveSocialLinks(settings);
 
   return (
     <section id="contact" className="py-24 bg-[#0d0d0d] relative overflow-hidden border-t border-white/5">
@@ -130,62 +140,32 @@ export default function ContactSection({ settings }) {
                     </a>
                   </div>
                 </div>
-
-                {/* Hours */}
-                <div className="flex items-start gap-3.5 pt-2 border-t border-white/5">
-                  <div className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 mt-0.5 text-[#E8472A]">
-                    <Clock className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-xs uppercase font-bold text-gray-400 block font-display">Admissions &amp; Floor Timings</span>
-                    <span className="text-white text-xs block mt-0.5">
-                      {settings?.weekdayHours || 'Monday – Saturday: 6:00 AM – 11:30 PM'}
-                    </span>
-                    <span className="text-gray-400 text-[11px] block mt-0.5">
-                      {settings?.sundayHours || 'Sunday: 4:00 PM – 10:00 PM'}
-                    </span>
-                  </div>
-                </div>
               </div>
             </div>
 
             {/* Social link buttons */}
-            <div className="p-5 rounded-2xl bg-[#141414] border border-white/10 flex items-center justify-between gap-4">
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                Official Channels:
-              </span>
-              <div className="flex items-center gap-3">
-                <a
-                  href={facebookUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-10 h-10 rounded-xl bg-blue-600/20 hover:bg-blue-600 text-blue-400 hover:text-white flex items-center justify-center transition-colors border border-blue-500/30"
-                  title="Academy Facebook"
-                >
-                  <FacebookIcon className="w-4 h-4" />
-                </a>
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-10 h-10 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white flex items-center justify-center transition-colors border border-emerald-500/30"
-                  title="WhatsApp"
-                >
-                  <WhatsAppIcon className="w-4 h-4" />
-                </a>
-                {settings?.instagramUrl && (
-                  <a
-                    href={settings.instagramUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="w-10 h-10 rounded-xl bg-pink-600/20 hover:bg-pink-600 text-pink-400 hover:text-white flex items-center justify-center transition-colors border border-pink-500/30"
-                    title="Instagram"
-                  >
-                    <InstagramIcon className="w-4 h-4" />
-                  </a>
-                )}
+            {activeSocials.length > 0 && (
+              <div className="p-5 rounded-2xl bg-[#141414] border border-white/10 flex flex-wrap items-center justify-between gap-4">
+                <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                  Official Channels:
+                </span>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {activeSocials.map(({ key, label, href, Icon, badgeClass }) => (
+                    <a
+                      key={key}
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors border ${badgeClass}`}
+                      title={label}
+                      aria-label={label}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </a>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Right Column: Direct Inquiry Form */}
@@ -219,6 +199,12 @@ export default function ContactSection({ settings }) {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
+                  {errorMessage && (
+                    <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs flex items-center gap-2.5">
+                      <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+                      <span>{errorMessage}</span>
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-2">

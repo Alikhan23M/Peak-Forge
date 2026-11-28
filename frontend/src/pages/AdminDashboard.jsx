@@ -5,13 +5,14 @@ import {
   CheckCircle2, Clock, XCircle, Search, Filter, AlertCircle, Loader2,
   Calendar, Phone, Mail, Dumbbell, ShieldCheck, Image as ImageIcon, X,
   Settings, DollarSign, Sparkles, MapPin, Globe, Share2, User, Lock,
-  Copy, Check, FileCheck, GraduationCap, Trophy, HelpCircle, Printer
+  Copy, Check, FileCheck, GraduationCap, Trophy, HelpCircle, Printer, MessageSquare
 } from 'lucide-react';
-import { FacebookIcon, WhatsAppIcon, InstagramIcon, YoutubeIcon, TwitterIcon } from '../components/SocialIcons';
+import { SOCIAL_PLATFORM_CONFIGS } from '../components/SocialIcons';
 import AdminCoursesTab from '../components/AdminCoursesTab';
 import AdminEventsTab from '../components/AdminEventsTab';
 import PeakForgeCertificate from '../components/PeakForgeCertificate';
-import api from '../api/axiosInstance';
+import ConfirmModal from '../components/ConfirmModal';
+import api, { resolveAssetUrl } from '../api/axiosInstance';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -24,6 +25,53 @@ export default function AdminDashboard() {
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
+  };
+
+  // Custom Website-Themed Confirmation Modal State
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  const executeConfirmedDelete = async () => {
+    if (!deleteConfirm) return;
+    const { type, id } = deleteConfirm;
+    try {
+      setDeleteLoading(true);
+      if (type === 'registration') {
+        setActionLoadingId(id);
+        await api.delete(`/register/${id}`);
+        setRegistrations((prev) => prev.filter((reg) => reg._id !== id));
+        showToast('Registration deleted');
+      } else if (type === 'trainer') {
+        await api.delete(`/trainers/${id}`);
+        const remaining = trainersList.filter((t) => t._id !== id);
+        setTrainersList(remaining);
+        selectTrainerForForm(remaining[0] || null);
+        showToast('Faculty profile removed');
+      } else if (type === 'issued') {
+        await api.delete(`/issued-certs/${id}`);
+        setIssuedCerts((prev) => prev.filter((c) => c._id !== id));
+        showToast('Certificate record deleted');
+      } else if (type === 'plan') {
+        await api.delete(`/plans/${id}`);
+        setPlans((prev) => prev.filter((p) => p._id !== id));
+        showToast('Plan deleted');
+      } else if (type === 'cert') {
+        await api.delete(`/certs/${id}`);
+        setCerts((prev) => prev.filter((c) => c._id !== id));
+        showToast('Certificate removed');
+      } else if (type === 'inquiry') {
+        await api.delete(`/inquiries/${id}`);
+        setInquiries((prev) => prev.filter((inq) => inq._id !== id));
+        showToast('Inquiry deleted');
+      }
+      setDeleteConfirm(null);
+    } catch (err) {
+      console.error(err);
+      showToast(err.response?.data?.message || 'Delete action failed', 'error');
+    } finally {
+      setDeleteLoading(false);
+      setActionLoadingId(null);
+    }
   };
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -133,22 +181,28 @@ export default function AdminDashboard() {
   const [settings, setSettings] = useState({
     gymFee: 2000,
     monthlyFee: 3000,
-    lockerFee: 500,
     description: '',
     address: 'PeakForge Strength & Conditioning Academy, Main Jahangira Road, Near Educator School Panjpir, Swabi',
-    email: 'finessfactoryGYm@gmail.com',
+    email: 'admin@peakforge.com',
     phone: '+92 313 9000000',
     whatsapp: '+92 313 9000000',
-    weekdayHours: 'Monday – Saturday: 6:00 AM – 11:30 PM',
-    sundayHours: 'Sunday: 4:00 PM – 10:00 PM',
-    hoursNote: '1-on-1 Certified Personal Coaching',
     facebookUrl: 'https://www.facebook.com/share/1NUvECVRiR/',
     instagramUrl: '',
     youtubeUrl: '',
     twitterUrl: '',
+    tiktokUrl: '',
+    linkedinUrl: '',
   });
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSubmitting, setSettingsSubmitting] = useState(false);
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // 7. CONTACT INQUIRIES STATE
+  // ─────────────────────────────────────────────────────────────────────────────
+  const [inquiries, setInquiries] = useState([]);
+  const [inquiriesLoading, setInquiriesLoading] = useState(false);
+  const [inquirySearch, setInquirySearch] = useState('');
+  const [inquiryStatusFilter, setInquiryStatusFilter] = useState('All');
 
   // Check auth and load info
   useEffect(() => {
@@ -210,10 +264,10 @@ export default function AdminDashboard() {
           year: c.year || new Date().getFullYear(),
           imageUrl: c.imageUrl || null,
           newFile: null,
-          previewUrl: c.imageUrl ? `http://localhost:5000${c.imageUrl}` : null,
+          previewUrl: resolveAssetUrl(c.imageUrl),
         }))
       );
-      setTrainerImagePreview(t.imageUrl ? `http://localhost:5000${t.imageUrl}` : null);
+      setTrainerImagePreview(resolveAssetUrl(t.imageUrl));
     } else {
       setTrainer(null);
       setTrainerForm({
@@ -316,14 +370,32 @@ export default function AdminDashboard() {
     }
   };
 
+  const fetchInquiries = async () => {
+    try {
+      setInquiriesLoading(true);
+      const res = await api.get('/inquiries');
+      setInquiries(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to load contact inquiries', 'error');
+    } finally {
+      setInquiriesLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (activeTab === 'registrations') fetchRegistrations();
     if (activeTab === 'trainer') fetchTrainer();
     if (activeTab === 'issued-certs') fetchIssuedCerts();
     if (activeTab === 'plans') fetchPlans();
     if (activeTab === 'certs') fetchCerts();
+    if (activeTab === 'inquiries') fetchInquiries();
     if (activeTab === 'settings') fetchSettings();
   }, [activeTab]);
+
+  useEffect(() => {
+    fetchInquiries();
+  }, []);
 
   // ─────────────────────────────────────────────────────────────────────────────
   // 1. REGISTRATIONS ACTIONS
@@ -360,19 +432,15 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleDeleteRegistration = async (id) => {
-    if (!window.confirm('Delete this registration record?')) return;
-    try {
-      setActionLoadingId(id);
-      await api.delete(`/register/${id}`);
-      setRegistrations((prev) => prev.filter((reg) => reg._id !== id));
-      showToast('Registration deleted');
-    } catch (err) {
-      console.error(err);
-      showToast('Could not delete registration', 'error');
-    } finally {
-      setActionLoadingId(null);
-    }
+  const handleDeleteRegistration = (id) => {
+    const reg = registrations.find((r) => r._id === id);
+    setDeleteConfirm({
+      type: 'registration',
+      id,
+      title: 'Delete Registration Record?',
+      message: 'Are you sure you want to permanently remove this student/member registration record? This action cannot be undone.',
+      itemName: reg ? `${reg.fullName}${reg.courseName ? ` — ${reg.courseName}` : reg.eventName ? ` — ${reg.eventName}` : ''}` : '',
+    });
   };
 
   const filteredRegistrations = registrations.filter((reg) => {
@@ -532,18 +600,16 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleDeleteTrainer = async (id) => {
-    if (!id || !window.confirm('Delete this faculty profile permanently?')) return;
-    try {
-      await api.delete(`/trainers/${id}`);
-      const remaining = trainersList.filter((t) => t._id !== id);
-      setTrainersList(remaining);
-      selectTrainerForForm(remaining[0] || null);
-      showToast('Faculty profile removed');
-    } catch (err) {
-      console.error(err);
-      showToast('Failed to delete faculty profile', 'error');
-    }
+  const handleDeleteTrainer = (id) => {
+    if (!id) return;
+    const member = trainersList.find((t) => t._id === id);
+    setDeleteConfirm({
+      type: 'trainer',
+      id,
+      title: 'Delete Faculty Profile?',
+      message: 'This will permanently delete the trainer profile, photo, and uploaded credentials from the public team section.',
+      itemName: member?.name || 'Faculty Profile',
+    });
   };
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -567,7 +633,7 @@ export default function AdminDashboard() {
         category: cert.category || 'Course Certification',
         status: cert.status || 'Active',
       });
-      setIssuedImagePreview(cert.imageUrl ? `http://localhost:5000${cert.imageUrl}` : null);
+      setIssuedImagePreview(resolveAssetUrl(cert.imageUrl));
     } else {
       setEditingIssued(null);
       setIssuedForm({
@@ -713,16 +779,15 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleDeleteIssued = async (id) => {
-    if (!window.confirm('Delete this issued certificate record?')) return;
-    try {
-      await api.delete(`/issued-certs/${id}`);
-      setIssuedCerts((prev) => prev.filter((c) => c._id !== id));
-      showToast('Certificate record deleted');
-    } catch (err) {
-      console.error(err);
-      showToast('Failed to delete certificate', 'error');
-    }
+  const handleDeleteIssued = (id) => {
+    const cert = issuedCerts.find((c) => c._id === id);
+    setDeleteConfirm({
+      type: 'issued',
+      id,
+      title: 'Delete Issued Certificate?',
+      message: 'Removing this record will invalidate its verification code and QR lookup on the public portal.',
+      itemName: cert ? `${cert.clientName} (${cert.verificationKey})` : '',
+    });
   };
 
   const handleCopyKey = (key) => {
@@ -807,16 +872,15 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleDeletePlan = async (id) => {
-    if (!window.confirm('Delete this plan?')) return;
-    try {
-      await api.delete(`/plans/${id}`);
-      setPlans((prev) => prev.filter((p) => p._id !== id));
-      showToast('Plan deleted');
-    } catch (err) {
-      console.error(err);
-      showToast('Failed to delete plan', 'error');
-    }
+  const handleDeletePlan = (id) => {
+    const plan = plans.find((p) => p._id === id);
+    setDeleteConfirm({
+      type: 'plan',
+      id,
+      title: 'Delete Subscription Plan?',
+      message: 'Are you sure you want to permanently remove this facility membership plan?',
+      itemName: plan ? `${plan.name} (${plan.duration})` : '',
+    });
   };
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -832,7 +896,7 @@ export default function AdminDashboard() {
         category: cert.category || 'Award',
         description: cert.description || '',
       });
-      setCertImagePreview(cert.imageUrl ? `http://localhost:5000${cert.imageUrl}` : null);
+      setCertImagePreview(resolveAssetUrl(cert.imageUrl));
     } else {
       setEditingCert(null);
       setCertForm({
@@ -892,21 +956,59 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleDeleteCert = async (id) => {
-    if (!window.confirm('Delete this certificate?')) return;
-    try {
-      await api.delete(`/certs/${id}`);
-      setCerts((prev) => prev.filter((c) => c._id !== id));
-      showToast('Certificate removed');
-    } catch (err) {
-      console.error(err);
-      showToast('Failed to delete certificate', 'error');
-    }
+  const handleDeleteCert = (id) => {
+    const cert = certs.find((c) => c._id === id);
+    setDeleteConfirm({
+      type: 'cert',
+      id,
+      title: 'Delete Accreditation Document?',
+      message: 'Are you sure you want to permanently delete this accreditation record and its uploaded scan?',
+      itemName: cert?.title || '',
+    });
   };
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 6. SETTINGS HANDLER
+  // 6. SETTINGS & INQUIRIES HANDLERS
   // ─────────────────────────────────────────────────────────────────────────────
+  const handleUpdateInquiryStatus = async (id, status) => {
+    try {
+      setActionLoadingId(id);
+      const res = await api.patch(`/inquiries/${id}/status`, { status });
+      setInquiries((prev) => prev.map((inq) => (inq._id === id ? res.data : inq)));
+      showToast(`Inquiry marked as ${status}`);
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to update inquiry status', 'error');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleDeleteInquiry = (id) => {
+    const inq = inquiries.find((item) => item._id === id);
+    setDeleteConfirm({
+      type: 'inquiry',
+      id,
+      title: 'Delete Inquiry Message?',
+      message: 'Are you sure you want to permanently remove this contact inquiry?',
+      itemName: inq?.name ? `${inq.name} (${inq.category})` : '',
+    });
+  };
+
+  const filteredInquiries = inquiries.filter((inq) => {
+    const q = inquirySearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      inq.name?.toLowerCase().includes(q) ||
+      inq.contact?.toLowerCase().includes(q) ||
+      inq.category?.toLowerCase().includes(q) ||
+      inq.message?.toLowerCase().includes(q);
+    const matchesStatus = inquiryStatusFilter === 'All' || inq.status === inquiryStatusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const unreadInquiriesCount = inquiries.filter((inq) => inq.status === 'Unread').length;
+
   const handleSaveSettings = async (e) => {
     e.preventDefault();
     try {
@@ -914,19 +1016,17 @@ export default function AdminDashboard() {
       const res = await api.put('/settings', {
         gymFee: Number(settings.gymFee),
         monthlyFee: Number(settings.monthlyFee),
-        lockerFee: Number(settings.lockerFee || 0),
         description: settings.description,
         address: settings.address,
         email: settings.email,
         phone: settings.phone,
         whatsapp: settings.whatsapp,
-        weekdayHours: settings.weekdayHours,
-        sundayHours: settings.sundayHours,
-        hoursNote: settings.hoursNote,
         facebookUrl: settings.facebookUrl,
         instagramUrl: settings.instagramUrl,
         youtubeUrl: settings.youtubeUrl,
         twitterUrl: settings.twitterUrl,
+        tiktokUrl: settings.tiktokUrl,
+        linkedinUrl: settings.linkedinUrl,
       });
       if (res.data.settings) {
         setSettings((prev) => ({ ...prev, ...res.data.settings }));
@@ -957,54 +1057,58 @@ export default function AdminDashboard() {
       )}
 
       {/* Top Header Bar */}
-      <header className="bg-[#161616] border-b border-white/10 px-4 sm:px-8 py-3.5 sticky top-0 z-40 no-print">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <header className="bg-[#161616] border-b border-white/10 px-3 sm:px-6 lg:px-8 py-3 sticky top-0 z-40 no-print">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <img
               src="/peakforge-logo.jpg"
               alt="PeakForge Logo"
-              className="w-10 h-10 rounded-full object-cover border border-[#D4AF37]/60 shadow-md"
+              className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full object-cover border border-[#D4AF37]/60 shadow-md"
             />
-            <div>
-              <span className="font-display text-lg font-bold tracking-wider text-white">
+            <div className="flex items-center flex-wrap gap-2 min-w-0">
+              <span className="font-display text-base sm:text-lg font-bold tracking-wider text-white whitespace-nowrap">
                 PEAK<span className="text-[#E8472A]">FORGE</span> ACADEMY
               </span>
-              <span className="hidden sm:inline-block ml-3 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-white/10 text-[#D4AF37]">
+              <span className="hidden md:inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-white/10 text-[#D4AF37] whitespace-nowrap">
                 Control Center
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
             <Link
               to="/verify"
               target="_blank"
-              className="hidden lg:inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-0 sm:py-0 rounded-lg sm:rounded-none bg-white/5 sm:bg-transparent border border-white/10 sm:border-0 text-[11px] sm:text-xs text-gray-300 sm:text-gray-400 hover:text-white transition-colors whitespace-nowrap shrink-0"
+              title="Verify Certificate"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#E8472A]" />
-              <span>Verify Tool</span>
+              <ShieldCheck className="w-3.5 h-3.5 text-[#E8472A] shrink-0" />
+              <span className="hidden sm:inline">Verify Tool</span>
+              <span className="sm:hidden">Verify</span>
             </Link>
 
             <Link
               to="/"
               target="_blank"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-0 sm:py-0 rounded-lg sm:rounded-none bg-white/5 sm:bg-transparent border border-white/10 sm:border-0 text-[11px] sm:text-xs text-gray-300 sm:text-gray-400 hover:text-white transition-colors whitespace-nowrap shrink-0"
+              title="View Website"
             >
-              <span>View Website</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">View Website</span>
+              <span className="sm:hidden">Site</span>
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             </Link>
 
-            <div className="text-right hidden md:block">
-              <p className="text-xs font-semibold text-white">{adminInfo?.name || 'PeakForge Admin'}</p>
-              <p className="text-[11px] text-gray-400">{adminInfo?.email || 'admin@peakforge.com'}</p>
+            <div className="text-right hidden lg:block">
+              <p className="text-xs font-semibold text-white whitespace-nowrap">{adminInfo?.name || 'PeakForge Admin'}</p>
+              <p className="text-[11px] text-gray-400 whitespace-nowrap">{adminInfo?.email || 'admin@peakforge.com'}</p>
             </div>
 
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title="Sign Out"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
               <span>Logout</span>
             </button>
           </div>
@@ -1012,21 +1116,21 @@ export default function AdminDashboard() {
       </header>
 
       {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1 no-print">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8 w-full flex-1 no-print">
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2.5 border-b border-white/10 pb-4 mb-8 overflow-x-auto">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 border-b border-white/10 pb-4 mb-6 sm:mb-8">
           {/* Tab 1: Admissions & Registrations */}
           <button
             onClick={() => setActiveTab('registrations')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-display text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer ${
+            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer min-w-0 ${
               activeTab === 'registrations'
                 ? 'bg-[#E8472A] text-white shadow-lg shadow-[#E8472A]/30'
                 : 'bg-[#1A1A1A] text-gray-400 hover:text-white hover:bg-[#222222]'
             }`}
           >
-            <Users className="w-4 h-4" />
-            <span>Admissions & Enrollments</span>
-            <span className="ml-1 text-xs px-2 py-0.5 rounded-full bg-black/40">
+            <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Enrollments</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-black/40 shrink-0">
               {registrations.length}
             </span>
           </button>
@@ -1034,41 +1138,41 @@ export default function AdminDashboard() {
           {/* Tab 2: Courses CRUD */}
           <button
             onClick={() => setActiveTab('courses')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-display text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer ${
+            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer min-w-0 ${
               activeTab === 'courses'
                 ? 'bg-[#E8472A] text-white shadow-lg shadow-[#E8472A]/30'
                 : 'bg-[#1A1A1A] text-gray-400 hover:text-white hover:bg-[#222222]'
             }`}
           >
-            <GraduationCap className="w-4 h-4" />
-            <span>Courses & Certifications</span>
+            <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Courses</span>
           </button>
 
           {/* Tab 3: Events CRUD */}
           <button
             onClick={() => setActiveTab('events')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-display text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer ${
+            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer min-w-0 ${
               activeTab === 'events'
                 ? 'bg-[#E8472A] text-white shadow-lg shadow-[#E8472A]/30'
                 : 'bg-[#1A1A1A] text-gray-400 hover:text-white hover:bg-[#222222]'
             }`}
           >
-            <Calendar className="w-4 h-4" />
-            <span>Workshops & Clinics</span>
+            <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Workshops & Clinics</span>
           </button>
 
           {/* Tab 4: Credential Verification & Issuance */}
           <button
             onClick={() => setActiveTab('issued-certs')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-display text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer ${
+            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer min-w-0 ${
               activeTab === 'issued-certs'
                 ? 'bg-[#E8472A] text-white shadow-lg shadow-[#E8472A]/30'
                 : 'bg-[#1A1A1A] text-gray-400 hover:text-white hover:bg-[#222222]'
             }`}
           >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Issued Credentials</span>
-            <span className="ml-1 text-xs px-2 py-0.5 rounded-full bg-black/40">
+            <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Credentials</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-black/40 shrink-0">
               {issuedCerts.length}
             </span>
           </button>
@@ -1076,53 +1180,69 @@ export default function AdminDashboard() {
           {/* Tab 5: Trainer Profile Management */}
           <button
             onClick={() => setActiveTab('trainer')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-display text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer ${
+            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer min-w-0 ${
               activeTab === 'trainer'
                 ? 'bg-[#E8472A] text-white shadow-lg shadow-[#E8472A]/30'
                 : 'bg-[#1A1A1A] text-gray-400 hover:text-white hover:bg-[#222222]'
             }`}
           >
-            <User className="w-4 h-4" />
-            <span>Faculty Profile</span>
+            <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Faculty Profile</span>
           </button>
 
           {/* Tab 6: Subscription Plans */}
           <button
             onClick={() => setActiveTab('plans')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-display text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer ${
+            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer min-w-0 ${
               activeTab === 'plans'
                 ? 'bg-[#E8472A] text-white shadow-lg shadow-[#E8472A]/30'
                 : 'bg-[#1A1A1A] text-gray-400 hover:text-white hover:bg-[#222222]'
             }`}
           >
-            <CreditCard className="w-4 h-4" />
-            <span>Facility Memberships ({plans.length})</span>
+            <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Memberships ({plans.length})</span>
           </button>
 
           {/* Tab 7: Trainer's Own Certifications */}
           <button
             onClick={() => setActiveTab('certs')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-display text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer ${
+            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer min-w-0 ${
               activeTab === 'certs'
                 ? 'bg-[#E8472A] text-white shadow-lg shadow-[#E8472A]/30'
                 : 'bg-[#1A1A1A] text-gray-400 hover:text-white hover:bg-[#222222]'
             }`}
           >
-            <Award className="w-4 h-4" />
-            <span>Accreditations ({certs.length})</span>
+            <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Accreditations ({certs.length})</span>
           </button>
 
-          {/* Tab 8: Settings */}
+          {/* Tab 8: Contact Inquiries */}
+          <button
+            onClick={() => setActiveTab('inquiries')}
+            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer min-w-0 ${
+              activeTab === 'inquiries'
+                ? 'bg-[#E8472A] text-white shadow-lg shadow-[#E8472A]/30'
+                : 'bg-[#1A1A1A] text-gray-400 hover:text-white hover:bg-[#222222]'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Inquiries</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-black/40 shrink-0">
+              {unreadInquiriesCount > 0 ? unreadInquiriesCount : inquiries.length}
+            </span>
+          </button>
+
+          {/* Tab 9: Settings */}
           <button
             onClick={() => setActiveTab('settings')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-display text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer ${
+            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer min-w-0 ${
               activeTab === 'settings'
                 ? 'bg-[#E8472A] text-white shadow-lg shadow-[#E8472A]/30'
                 : 'bg-[#1A1A1A] text-gray-400 hover:text-white hover:bg-[#222222]'
             }`}
           >
-            <Settings className="w-4 h-4" />
-            <span>Academy Settings</span>
+            <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Settings</span>
           </button>
         </div>
 
@@ -1132,35 +1252,40 @@ export default function AdminDashboard() {
         {activeTab === 'registrations' && (
           <div className="space-y-6">
             {/* Quick Stats Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-[#1A1A1A] border border-white/5 rounded-2xl p-5">
-                <span className="text-xs uppercase font-semibold text-gray-400 tracking-wider">Total Enrolled Clients</span>
-                <p className="font-display text-3xl font-bold text-white mt-1">{registrations.length}</p>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="bg-[#1A1A1A] border border-white/5 rounded-2xl p-3.5 sm:p-5">
+                <span className="text-[10px] sm:text-xs uppercase font-semibold text-gray-400 tracking-wider block leading-snug">
+                  Total Enrolled Clients
+                </span>
+                <p className="font-display text-2xl sm:text-3xl font-bold text-white mt-1.5">{registrations.length}</p>
               </div>
 
-              <div className="bg-[#1A1A1A] border border-emerald-500/20 rounded-2xl p-5">
-                <span className="text-xs uppercase font-semibold text-emerald-400 tracking-wider flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Active Subscriptions
+              <div className="bg-[#1A1A1A] border border-emerald-500/20 rounded-2xl p-3.5 sm:p-5">
+                <span className="text-[10px] sm:text-xs uppercase font-semibold text-emerald-400 tracking-wider flex items-center gap-1.5 leading-snug">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Active Subscriptions</span>
                 </span>
-                <p className="font-display text-3xl font-bold text-emerald-400 mt-1">
+                <p className="font-display text-2xl sm:text-3xl font-bold text-emerald-400 mt-1.5">
                   {registrations.filter(r => r.subscriptionStatus === 'Active').length}
                 </p>
               </div>
 
-              <div className="bg-[#1A1A1A] border border-amber-500/20 rounded-2xl p-5">
-                <span className="text-xs uppercase font-semibold text-amber-400 tracking-wider flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" /> Pending Payment
+              <div className="bg-[#1A1A1A] border border-amber-500/20 rounded-2xl p-3.5 sm:p-5">
+                <span className="text-[10px] sm:text-xs uppercase font-semibold text-amber-400 tracking-wider flex items-center gap-1.5 leading-snug">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span>Pending Payment</span>
                 </span>
-                <p className="font-display text-3xl font-bold text-amber-300 mt-1">
+                <p className="font-display text-2xl sm:text-3xl font-bold text-amber-300 mt-1.5">
                   {registrations.filter(r => r.paymentStatus === 'Pending (Pay at Counter)').length}
                 </p>
               </div>
 
-              <div className="bg-[#1A1A1A] border border-white/5 rounded-2xl p-5">
-                <span className="text-xs uppercase font-semibold text-gray-400 tracking-wider flex items-center gap-1.5">
-                  <DollarSign className="w-3.5 h-3.5 text-[#E8472A]" /> Paid / Approved
+              <div className="bg-[#1A1A1A] border border-white/5 rounded-2xl p-3.5 sm:p-5">
+                <span className="text-[10px] sm:text-xs uppercase font-semibold text-gray-400 tracking-wider flex items-center gap-1.5 leading-snug">
+                  <DollarSign className="w-3.5 h-3.5 text-[#E8472A] shrink-0" />
+                  <span>Paid / Approved</span>
                 </span>
-                <p className="font-display text-3xl font-bold text-white mt-1">
+                <p className="font-display text-2xl sm:text-3xl font-bold text-white mt-1.5">
                   {registrations.filter(r => r.paymentStatus === 'Paid / Approved').length}
                 </p>
               </div>
@@ -1195,9 +1320,148 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Table */}
+            {/* Table / Mobile Cards */}
             <div className="bg-[#1A1A1A] border border-white/10 rounded-2xl overflow-hidden shadow-xl">
-              <div className="overflow-x-auto">
+              {/* Mobile Stacked Cards */}
+              <div className="md:hidden divide-y divide-white/10">
+                {regLoading && (
+                  <div className="py-12 text-center text-gray-400">
+                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#E8472A]" />
+                    <span className="text-xs">Loading client subscriptions...</span>
+                  </div>
+                )}
+
+                {!regLoading && filteredRegistrations.length === 0 && (
+                  <div className="py-12 px-4 text-center text-xs text-gray-400">
+                    No client records found matching your criteria.
+                  </div>
+                )}
+
+                {!regLoading &&
+                  filteredRegistrations.map((reg) => {
+                    const isPending = reg.paymentStatus === 'Pending (Pay at Counter)';
+                    const isPaid = reg.paymentStatus === 'Paid / Approved';
+
+                    return (
+                      <div key={reg._id} className="p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h4 className="font-semibold text-sm text-white">{reg.fullName}</h4>
+                            <p className="text-[11px] text-gray-400 mt-0.5">
+                              {reg.age} yrs &bull; <span className="capitalize">{reg.gender}</span> &bull; {new Date(reg.startDate).toLocaleDateString()}
+                            </p>
+                          </div>
+                          <span className="font-display text-sm font-extrabold text-[#E8472A] shrink-0">
+                            PKR {reg.totalAmount?.toLocaleString()}
+                          </span>
+                        </div>
+
+                        {reg.notes && (
+                          <p className="text-[11px] text-gray-400 italic line-clamp-2">
+                            Goal: {reg.notes}
+                          </p>
+                        )}
+
+                        <div className="bg-black/25 rounded-xl p-3 border border-white/5 space-y-2 text-xs">
+                          <div>
+                            {reg.registrationType === 'Course Enrollment' ? (
+                              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-purple-950/70 text-purple-300 border border-purple-500/30 mb-1">
+                                Course Enrollment
+                              </span>
+                            ) : reg.registrationType === 'Event Booking' ? (
+                              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950/70 text-amber-300 border border-amber-500/30 mb-1">
+                                Event Booking
+                              </span>
+                            ) : (
+                              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-[#E8472A]/20 text-[#E8472A] border border-[#E8472A]/30 mb-1">
+                                Facility Membership
+                              </span>
+                            )}
+                            <div className="font-semibold text-white">
+                              {reg.registrationType === 'Course Enrollment'
+                                ? reg.courseName || reg.courseId?.title || 'Academic Course'
+                                : reg.registrationType === 'Event Booking'
+                                ? reg.eventName || reg.eventId?.title || 'Clinic / Workshop'
+                                : `${reg.planName || 'Base Membership'} (${reg.months || 1} mo${reg.months > 1 ? 's' : ''})`}
+                            </div>
+                          </div>
+
+                          <div className="pt-1 space-y-1 text-[11px] text-gray-300 border-t border-white/5">
+                            {reg.email && (
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <Mail className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                                <span className="truncate">{reg.email}</span>
+                              </div>
+                            )}
+                            {reg.phone && (
+                              <div className="flex items-center gap-1.5">
+                                <Phone className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                                <span>{reg.phone}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <span className="text-[10px] uppercase text-gray-500 block mb-1">Payment</span>
+                            <select
+                              value={reg.paymentStatus}
+                              disabled={actionLoadingId === reg._id}
+                              onChange={(e) => handleUpdatePaymentStatus(reg._id, e.target.value)}
+                              className={`w-full text-[11px] font-semibold rounded-lg px-2 py-1.5 border focus:outline-none transition-colors cursor-pointer ${
+                                isPaid
+                                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                                  : isPending
+                                  ? 'bg-amber-950/60 border-amber-500/40 text-amber-300'
+                                  : 'bg-red-950/60 border-red-500/40 text-red-300'
+                              }`}
+                            >
+                              <option value="Pending (Pay at Counter)">Pending</option>
+                              <option value="Paid / Approved">Paid / Approved</option>
+                              <option value="Cancelled">Cancelled</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <span className="text-[10px] uppercase text-gray-500 block mb-1">Subscription</span>
+                            <select
+                              value={reg.subscriptionStatus || 'Active'}
+                              disabled={actionLoadingId === reg._id}
+                              onChange={(e) => handleUpdateSubscriptionStatus(reg._id, e.target.value)}
+                              className={`w-full text-[11px] font-semibold rounded-lg px-2 py-1.5 border focus:outline-none transition-colors cursor-pointer ${
+                                reg.subscriptionStatus === 'Active'
+                                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                                  : reg.subscriptionStatus === 'On Hold'
+                                  ? 'bg-amber-950/60 border-amber-500/40 text-amber-300'
+                                  : 'bg-zinc-800 border-zinc-700 text-gray-300'
+                              }`}
+                            >
+                              <option value="Active">Active</option>
+                              <option value="On Hold">On Hold</option>
+                              <option value="Inactive">Inactive</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRegistration(reg._id)}
+                            disabled={actionLoadingId === reg._id}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition-colors cursor-pointer text-xs font-semibold"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-[#151515] text-[11px] uppercase tracking-wider font-semibold text-gray-400 border-b border-white/10">
                     <tr>
@@ -1797,7 +2061,7 @@ export default function AdminDashboard() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <Link
                   to="/verify"
                   target="_blank"
@@ -1849,9 +2113,112 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Issued Certs Table */}
+            {/* Issued Certs Table / Mobile Cards */}
             <div className="bg-[#1A1A1A] border border-white/10 rounded-2xl overflow-hidden shadow-xl">
-              <div className="overflow-x-auto">
+              {/* Mobile Stacked Cards */}
+              <div className="md:hidden divide-y divide-white/10">
+                {issuedLoading && (
+                  <div className="py-12 text-center text-gray-400">
+                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#E8472A]" />
+                    <span className="text-xs">Loading issued credentials...</span>
+                  </div>
+                )}
+
+                {!issuedLoading && filteredIssuedCerts.length === 0 && (
+                  <div className="py-12 px-4 text-center text-xs text-gray-400">
+                    No issued certificates found. Click "Issue New Certificate" to grant credentials.
+                  </div>
+                )}
+
+                {!issuedLoading &&
+                  filteredIssuedCerts.map((cert) => (
+                    <div key={cert._id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h4 className="font-semibold text-sm text-white">{cert.clientName}</h4>
+                          {cert.clientEmail && (
+                            <p className="text-[11px] text-gray-400 truncate">{cert.clientEmail}</p>
+                          )}
+                        </div>
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                            cert.status === 'Active'
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                              : cert.status === 'Expired'
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                              : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                          }`}
+                        >
+                          {cert.status || 'Active'}
+                        </span>
+                      </div>
+
+                      <div className="bg-black/25 rounded-xl p-3 border border-white/5 space-y-2 text-xs">
+                        <div className="font-semibold text-white">{cert.certificateTitle}</div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-400">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/10 text-gray-300">
+                            {cert.category || 'Completion'}
+                          </span>
+                          <span>Issued: {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString() : 'N/A'}</span>
+                        </div>
+
+                        <div className="inline-flex items-center gap-1.5 bg-[#111111] px-2.5 py-1 rounded-lg border border-[#E8472A]/40">
+                          <span className="font-mono text-xs font-bold text-[#E8472A]">
+                            {cert.verificationKey}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyKey(cert.verificationKey)}
+                            className="p-1 hover:text-white text-gray-400 transition-colors"
+                            title="Copy Verification Key"
+                          >
+                            {copiedKey === cert.verificationKey ? (
+                              <Check className="w-3 h-3 text-emerald-400" />
+                            ) : (
+                              <Copy className="w-3 h-3" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewCert(cert)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#D4AF37]/15 hover:bg-[#D4AF37]/30 text-[#D4AF37] text-[11px] font-bold cursor-pointer"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>Certificate</span>
+                        </button>
+                        <Link
+                          to={`/verify/${cert.verificationKey}`}
+                          target="_blank"
+                          className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-gray-300"
+                          title="View Public Verification Record"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </Link>
+                        <button
+                          onClick={() => openIssuedModal(cert)}
+                          className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-gray-300 cursor-pointer"
+                          title="Edit Certificate"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteIssued(cert._id)}
+                          className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 cursor-pointer"
+                          title="Delete Certificate"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-[#151515] text-[11px] uppercase tracking-wider font-semibold text-gray-400 border-b border-white/10">
                     <tr>
@@ -1994,7 +2361,7 @@ export default function AdminDashboard() {
         {/* ─────────────────────────────────────────────────────────────────── */}
         {activeTab === 'plans' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="font-display text-2xl font-bold uppercase">Training Subscription Packages</h3>
                 <p className="text-xs text-gray-400 mt-1">
@@ -2003,7 +2370,7 @@ export default function AdminDashboard() {
               </div>
               <button
                 onClick={() => openPlanModal()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E8472A] hover:bg-[#D03B20] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-[#E8472A]/20 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E8472A] hover:bg-[#D03B20] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-[#E8472A]/20 cursor-pointer self-start sm:self-auto"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create New Plan</span>
@@ -2011,63 +2378,40 @@ export default function AdminDashboard() {
             </div>
 
             <div className="bg-[#1A1A1A] border border-white/10 rounded-2xl overflow-hidden shadow-xl">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-[#151515] text-[11px] uppercase tracking-wider font-semibold text-gray-400 border-b border-white/10">
-                  <tr>
-                    <th className="py-4 px-5">Plan Name</th>
-                    <th className="py-4 px-5">Duration</th>
-                    <th className="py-4 px-5">Subscription Fee (PKR)</th>
-                    <th className="py-4 px-5">Features Included</th>
-                    <th className="py-4 px-5">Popular Badge</th>
-                    <th className="py-4 px-5">Status</th>
-                    <th className="py-4 px-5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {plansLoading && (
-                    <tr>
-                      <td colSpan="7" className="py-12 text-center text-gray-400">
-                        <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#E8472A]" />
-                        <span>Loading plans...</span>
-                      </td>
-                    </tr>
-                  )}
+              {/* Mobile Stacked Cards */}
+              <div className="md:hidden divide-y divide-white/10">
+                {plansLoading && (
+                  <div className="py-12 text-center text-gray-400">
+                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#E8472A]" />
+                    <span className="text-xs">Loading plans...</span>
+                  </div>
+                )}
 
-                  {!plansLoading && plans.length === 0 && (
-                    <tr>
-                      <td colSpan="7" className="py-12 text-center text-gray-400">
-                        No subscription plans found.
-                      </td>
-                    </tr>
-                  )}
+                {!plansLoading && plans.length === 0 && (
+                  <div className="py-12 px-4 text-center text-xs text-gray-400">
+                    No subscription plans found.
+                  </div>
+                )}
 
-                  {!plansLoading &&
-                    plans.map((plan) => (
-                      <tr key={plan._id} className="hover:bg-white/[0.02] transition-colors">
-                        <td className="py-4 px-5 font-semibold text-white">
-                          {plan.name}
-                        </td>
-                        <td className="py-4 px-5 text-xs text-gray-300">
-                          {plan.duration}
-                        </td>
-                        <td className="py-4 px-5 font-bold text-[#E8472A]">
+                {!plansLoading &&
+                  plans.map((plan) => (
+                    <div key={plan._id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h4 className="font-semibold text-sm text-white">{plan.name}</h4>
+                          <p className="text-[11px] text-gray-400 mt-0.5">{plan.duration}</p>
+                        </div>
+                        <span className="font-display text-sm font-extrabold text-[#E8472A] shrink-0">
                           +PKR {plan.price?.toLocaleString()}
-                        </td>
-                        <td className="py-4 px-5 text-xs text-gray-300 max-w-xs">
-                          <span className="line-clamp-1">
-                            {plan.features?.join(', ') || 'Standard coaching included'}
-                          </span>
-                        </td>
-                        <td className="py-4 px-5">
-                          {plan.isPopular ? (
-                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E8472A]/20 text-[#E8472A] border border-[#E8472A]/30">
-                              ★ POPULAR
-                            </span>
-                          ) : (
-                            <span className="text-xs text-gray-500">Regular</span>
-                          )}
-                        </td>
-                        <td className="py-4 px-5">
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-gray-300 bg-black/25 rounded-xl p-3 border border-white/5">
+                        {plan.features?.join(', ') || 'Standard coaching included'}
+                      </p>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <div className="flex items-center gap-2">
                           <span
                             className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                               plan.isActive
@@ -2077,27 +2421,124 @@ export default function AdminDashboard() {
                           >
                             {plan.isActive ? 'ACTIVE' : 'INACTIVE'}
                           </span>
-                        </td>
-                        <td className="py-4 px-5 text-right space-x-2">
+                          {plan.isPopular && (
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E8472A]/20 text-[#E8472A] border border-[#E8472A]/30">
+                              ★ POPULAR
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2">
                           <button
                             onClick={() => openPlanModal(plan)}
-                            className="p-1.5 rounded bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-gray-300 cursor-pointer"
                             title="Edit Plan"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDeletePlan(plan._id)}
-                            className="p-1.5 rounded bg-white/5 hover:bg-red-500/20 text-gray-400 hover:text-red-400 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 cursor-pointer"
                             title="Delete Plan"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#151515] text-[11px] uppercase tracking-wider font-semibold text-gray-400 border-b border-white/10">
+                    <tr>
+                      <th className="py-4 px-5">Plan Name</th>
+                      <th className="py-4 px-5">Duration</th>
+                      <th className="py-4 px-5">Subscription Fee (PKR)</th>
+                      <th className="py-4 px-5">Features Included</th>
+                      <th className="py-4 px-5">Popular Badge</th>
+                      <th className="py-4 px-5">Status</th>
+                      <th className="py-4 px-5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {plansLoading && (
+                      <tr>
+                        <td colSpan="7" className="py-12 text-center text-gray-400">
+                          <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#E8472A]" />
+                          <span>Loading plans...</span>
                         </td>
                       </tr>
-                    ))}
-                </tbody>
-              </table>
+                    )}
+
+                    {!plansLoading && plans.length === 0 && (
+                      <tr>
+                        <td colSpan="7" className="py-12 text-center text-gray-400">
+                          No subscription plans found.
+                        </td>
+                      </tr>
+                    )}
+
+                    {!plansLoading &&
+                      plans.map((plan) => (
+                        <tr key={plan._id} className="hover:bg-white/[0.02] transition-colors">
+                          <td className="py-4 px-5 font-semibold text-white">
+                            {plan.name}
+                          </td>
+                          <td className="py-4 px-5 text-xs text-gray-300">
+                            {plan.duration}
+                          </td>
+                          <td className="py-4 px-5 font-bold text-[#E8472A]">
+                            +PKR {plan.price?.toLocaleString()}
+                          </td>
+                          <td className="py-4 px-5 text-xs text-gray-300 max-w-xs">
+                            <span className="line-clamp-1">
+                              {plan.features?.join(', ') || 'Standard coaching included'}
+                            </span>
+                          </td>
+                          <td className="py-4 px-5">
+                            {plan.isPopular ? (
+                              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E8472A]/20 text-[#E8472A] border border-[#E8472A]/30">
+                                ★ POPULAR
+                              </span>
+                            ) : (
+                              <span className="text-xs text-gray-500">Regular</span>
+                            )}
+                          </td>
+                          <td className="py-4 px-5">
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                plan.isActive
+                                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                  : 'bg-gray-500/20 text-gray-400 border border-gray-500/30'
+                              }`}
+                            >
+                              {plan.isActive ? 'ACTIVE' : 'INACTIVE'}
+                            </span>
+                          </td>
+                          <td className="py-4 px-5 text-right space-x-2">
+                            <button
+                              onClick={() => openPlanModal(plan)}
+                              className="p-1.5 rounded bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white transition-colors cursor-pointer"
+                              title="Edit Plan"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeletePlan(plan._id)}
+                              className="p-1.5 rounded bg-white/5 hover:bg-red-500/20 text-gray-400 hover:text-red-400 transition-colors cursor-pointer"
+                              title="Delete Plan"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
@@ -2107,7 +2548,7 @@ export default function AdminDashboard() {
         {/* ─────────────────────────────────────────────────────────────────── */}
         {activeTab === 'certs' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="font-display text-2xl font-bold uppercase">Trainer Accreditations &amp; Official Scans</h3>
                 <p className="text-xs text-gray-400 mt-1">
@@ -2116,7 +2557,7 @@ export default function AdminDashboard() {
               </div>
               <button
                 onClick={() => openCertModal()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E8472A] hover:bg-[#D03B20] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-[#E8472A]/20 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E8472A] hover:bg-[#D03B20] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-[#E8472A]/20 cursor-pointer self-start sm:self-auto"
               >
                 <Plus className="w-4 h-4" />
                 <span>Upload Document</span>
@@ -2133,7 +2574,7 @@ export default function AdminDashboard() {
                     <div className="h-44 bg-[#111111] relative overflow-hidden flex items-center justify-center border-b border-white/5">
                       {cert.imageUrl ? (
                         <img
-                          src={`http://localhost:5000${cert.imageUrl}`}
+                          src={resolveAssetUrl(cert.imageUrl)}
                           alt={cert.title}
                           className="w-full h-full object-cover"
                         />
@@ -2171,6 +2612,210 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* ─────────────────────────────────────────────────────────────────── */}
+        {/* TAB 8: CONTACT INQUIRIES */}
+        {/* ─────────────────────────────────────────────────────────────────── */}
+        {activeTab === 'inquiries' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-display text-2xl font-bold uppercase text-white flex items-center gap-2">
+                  <MessageSquare className="w-6 h-6 text-[#E8472A]" />
+                  <span>Contact &amp; Admissions Inquiries ({inquiries.length})</span>
+                </h3>
+                <p className="text-xs text-gray-400 mt-1">
+                  Messages submitted from the public Contact section appear here for admissions follow-up.
+                </p>
+              </div>
+            </div>
+
+            {/* Search & Status Filter */}
+            <div className="bg-[#1A1A1A] border border-white/10 rounded-2xl p-4 flex flex-col sm:flex-row gap-4 items-center justify-between">
+              <div className="relative w-full sm:w-80">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search sender, contact, category, message..."
+                  value={inquirySearch}
+                  onChange={(e) => setInquirySearch(e.target.value)}
+                  className="w-full bg-[#111111] border border-white/10 rounded-xl pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-[#E8472A]"
+                />
+              </div>
+
+              <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                <Filter className="w-4 h-4 text-gray-400" />
+                <span className="text-xs text-gray-400 font-medium">Status:</span>
+                <select
+                  value={inquiryStatusFilter}
+                  onChange={(e) => setInquiryStatusFilter(e.target.value)}
+                  className="bg-[#111111] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#E8472A]"
+                >
+                  <option value="All">All Inquiries</option>
+                  <option value="Unread">Unread</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Resolved">Resolved</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Inquiries Mobile Cards / Desktop Table */}
+            <div className="bg-[#1A1A1A] border border-white/10 rounded-2xl overflow-hidden shadow-xl">
+              {/* Mobile Stacked Cards */}
+              <div className="md:hidden divide-y divide-white/10">
+                {inquiriesLoading && (
+                  <div className="py-12 text-center text-gray-400">
+                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#E8472A]" />
+                    <span className="text-xs">Loading inquiries...</span>
+                  </div>
+                )}
+
+                {!inquiriesLoading && filteredInquiries.length === 0 && (
+                  <div className="py-12 px-4 text-center text-xs text-gray-400">
+                    No contact inquiries found.
+                  </div>
+                )}
+
+                {!inquiriesLoading &&
+                  filteredInquiries.map((inq) => (
+                    <div key={inq._id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h4 className="font-semibold text-sm text-white">{inq.name}</h4>
+                          <p className="text-xs text-[#E8472A] break-all">{inq.contact}</p>
+                        </div>
+                        <span className="text-[11px] text-gray-400 shrink-0">
+                          {new Date(inq.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+
+                      <div className="bg-black/25 rounded-xl p-3 border border-white/5 space-y-1.5">
+                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 text-gray-200">
+                          {inq.category}
+                        </span>
+                        <p className="text-xs text-gray-300 leading-relaxed whitespace-pre-wrap">
+                          {inq.message}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <select
+                          value={inq.status || 'Unread'}
+                          disabled={actionLoadingId === inq._id}
+                          onChange={(e) => handleUpdateInquiryStatus(inq._id, e.target.value)}
+                          className={`text-xs font-semibold rounded-lg px-2.5 py-1.5 border focus:outline-none cursor-pointer ${
+                            inq.status === 'Resolved'
+                              ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                              : inq.status === 'In Progress'
+                              ? 'bg-amber-950/60 border-amber-500/40 text-amber-300'
+                              : 'bg-red-950/60 border-red-500/40 text-red-300'
+                          }`}
+                        >
+                          <option value="Unread">Unread</option>
+                          <option value="In Progress">In Progress</option>
+                          <option value="Resolved">Resolved</option>
+                        </select>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteInquiry(inq._id)}
+                          disabled={actionLoadingId === inq._id}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-semibold cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#151515] text-[11px] uppercase tracking-wider font-semibold text-gray-400 border-b border-white/10">
+                    <tr>
+                      <th className="py-4 px-5">Sender &amp; Contact</th>
+                      <th className="py-4 px-5">Category</th>
+                      <th className="py-4 px-5">Message</th>
+                      <th className="py-4 px-5">Received</th>
+                      <th className="py-4 px-5">Status</th>
+                      <th className="py-4 px-5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {inquiriesLoading && (
+                      <tr>
+                        <td colSpan="6" className="py-12 text-center text-gray-400">
+                          <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#E8472A]" />
+                          <span>Loading inquiries...</span>
+                        </td>
+                      </tr>
+                    )}
+
+                    {!inquiriesLoading && filteredInquiries.length === 0 && (
+                      <tr>
+                        <td colSpan="6" className="py-12 text-center text-gray-400">
+                          No contact inquiries found.
+                        </td>
+                      </tr>
+                    )}
+
+                    {!inquiriesLoading &&
+                      filteredInquiries.map((inq) => (
+                        <tr key={inq._id} className="hover:bg-white/[0.02] transition-colors align-top">
+                          <td className="py-4 px-5">
+                            <div className="font-semibold text-white">{inq.name}</div>
+                            <div className="text-xs text-[#E8472A] mt-0.5 break-all">{inq.contact}</div>
+                          </td>
+                          <td className="py-4 px-5">
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-gray-200 whitespace-nowrap">
+                              {inq.category}
+                            </span>
+                          </td>
+                          <td className="py-4 px-5 text-xs text-gray-300 max-w-md whitespace-pre-wrap leading-relaxed">
+                            {inq.message}
+                          </td>
+                          <td className="py-4 px-5 text-xs text-gray-400 whitespace-nowrap">
+                            {new Date(inq.createdAt).toLocaleDateString()}
+                          </td>
+                          <td className="py-4 px-5">
+                            <select
+                              value={inq.status || 'Unread'}
+                              disabled={actionLoadingId === inq._id}
+                              onChange={(e) => handleUpdateInquiryStatus(inq._id, e.target.value)}
+                              className={`text-xs font-semibold rounded-lg px-2.5 py-1.5 border focus:outline-none cursor-pointer ${
+                                inq.status === 'Resolved'
+                                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                                  : inq.status === 'In Progress'
+                                  ? 'bg-amber-950/60 border-amber-500/40 text-amber-300'
+                                  : 'bg-red-950/60 border-red-500/40 text-red-300'
+                              }`}
+                            >
+                              <option value="Unread">Unread</option>
+                              <option value="In Progress">In Progress</option>
+                              <option value="Resolved">Resolved</option>
+                            </select>
+                          </td>
+                          <td className="py-4 px-5 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteInquiry(inq._id)}
+                              disabled={actionLoadingId === inq._id}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/20 text-xs font-semibold cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete</span>
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
@@ -2267,6 +2912,53 @@ export default function AdminDashboard() {
                     onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
                     className="w-full bg-[#111111] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#E8472A]"
                   />
+                </div>
+              </div>
+
+              {/* Social Media Tags / Floating Right-Side Dock Controls */}
+              <div className="pt-4 border-t border-white/10 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="font-display text-base sm:text-lg font-bold uppercase text-white flex items-center gap-2">
+                      <Share2 className="w-4 h-4 text-[#E8472A]" />
+                      <span>Website Social Media Tags</span>
+                    </h4>
+                    <p className="text-[11px] text-gray-400 mt-0.5">
+                      Only platforms with a saved link appear in the right-side floating bar, Contact section, and Footer. Leave empty to hide.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {SOCIAL_PLATFORM_CONFIGS.map(({ key, label, placeholder, Icon }) => {
+                    const isConfigured = Boolean(settings[key]?.trim());
+                    return (
+                      <div key={key}>
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <label className="text-xs font-semibold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
+                            <Icon className="w-3.5 h-3.5 text-[#E8472A] shrink-0" />
+                            <span>{label} URL</span>
+                          </label>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              isConfigured
+                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                : 'bg-white/5 text-gray-500 border border-white/10'
+                            }`}
+                          >
+                            {isConfigured ? 'Visible' : 'Hidden'}
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          placeholder={placeholder}
+                          value={settings[key] || ''}
+                          onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                          className="w-full bg-[#111111] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#E8472A]"
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -2923,6 +3615,18 @@ export default function AdminDashboard() {
           </div>
         </div>
       )}
+
+      {/* Custom Website-Themed Delete Confirmation Modal */}
+      <ConfirmModal
+        isOpen={!!deleteConfirm}
+        title={deleteConfirm?.title || 'Confirm Deletion'}
+        message={deleteConfirm?.message || 'Are you sure you want to permanently delete this record?'}
+        itemName={deleteConfirm?.itemName || ''}
+        confirmText="Yes, Delete"
+        loading={deleteLoading}
+        onConfirm={executeConfirmedDelete}
+        onCancel={() => setDeleteConfirm(null)}
+      />
     </div>
   );
 }

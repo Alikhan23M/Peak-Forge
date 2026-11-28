@@ -21,11 +21,13 @@
     scroll-behavior: smooth;
   }
 
+  html,
   body {
     background-color: #111111;
     color: #FFFFFF;
     font-family: 'Montserrat', sans-serif;
-    overflow-x: hidden;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   h1, h2, h3, h4, h5, h6 {

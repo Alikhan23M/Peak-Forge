@@ -81,13 +81,13 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center gap-5">
+          <nav className="hidden xl:flex items-center gap-3.5 2xl:gap-5 shrink-0">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
                 onClick={(e) => handleNavClick(e, link.href)}
-                className="text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-[#E8472A] transition-colors relative py-1"
+                className="text-[11px] 2xl:text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-[#E8472A] transition-colors relative py-1 whitespace-nowrap"
               >
                 {link.name}
               </a>
@@ -95,11 +95,18 @@ export default function Navbar() {
           </nav>
 
           {/* Right Action Buttons */}
-          <div className="hidden sm:flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-2 shrink-0">
+            <Link
+              to="/portal"
+              className="px-3.5 py-2 rounded-full bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white transition-all text-[11px] font-semibold uppercase tracking-wider border border-white/10 whitespace-nowrap"
+            >
+              Client Portal
+            </Link>
+
             <a
               href="/#enroll"
               onClick={(e) => handleNavClick(e, '/#enroll')}
-              className="px-5 py-2 rounded-full bg-[#E8472A] hover:bg-[#D03B20] text-white transition-all text-xs font-bold uppercase tracking-wider shadow-md shadow-[#E8472A]/20 cursor-pointer"
+              className="px-4 py-2 rounded-full bg-[#E8472A] hover:bg-[#D03B20] text-white transition-all text-[11px] font-bold uppercase tracking-wider shadow-md shadow-[#E8472A]/20 cursor-pointer whitespace-nowrap"
             >
               Enroll Now &gt;
             </a>
@@ -108,7 +115,7 @@ export default function Navbar() {
             {isAdminLoggedIn && (
               <Link
                 to="/admin/dashboard"
-                className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border border-white/10"
+                className="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 border border-white/10 whitespace-nowrap"
               >
                 <UserCheck className="w-3.5 h-3.5 text-[#E8472A]" />
                 <span>Dashboard</span>
@@ -144,6 +151,14 @@ export default function Navbar() {
           </div>
 
           <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
+            <Link
+              to="/portal"
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-full text-center py-2.5 rounded-full bg-white/5 hover:bg-white/10 text-gray-200 text-sm font-semibold uppercase tracking-wider border border-white/10"
+            >
+              Client Portal
+            </Link>
+
             <a
               href="/#enroll"
               onClick={(e) => handleNavClick(e, '/#enroll')}

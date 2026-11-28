@@ -37,7 +37,7 @@ const seedData = async () => {
         name: 'Basic',
         duration: '1 Month',
         price: 3000,
-        features: ['Cardio Area', 'Locker Room'],
+        features: ['Cardio Area', 'Floor Coaching Access'],
         isPopular: false,
         isActive: true,
       },
@@ -45,7 +45,7 @@ const seedData = async () => {
         name: 'Standard',
         duration: '3 Months',
         price: 7500,
-        features: ['Cardio', 'Weight Training', 'Locker Room'],
+        features: ['Cardio', 'Weight Training', 'Program Progression Check'],
         isPopular: true,
         isActive: true,
       },
@@ -109,33 +109,26 @@ const seedData = async () => {
     console.log(`ℹ️  Certifications already exist (${certCount} found). Skipping.`);
   }
 
-  // ─── 4. Seed Compulsory Gym Settings ────────────────────────────────────────
+  // ─── 4. Seed Platform Settings ──────────────────────────────────────────────
   let existingSettings = await GymSettings.findOne();
   if (!existingSettings) {
     existingSettings = await GymSettings.create({
       gymFee: 2000,
       monthlyFee: 3000,
-      description: 'Standard compulsory gym admission fee and monthly charges.',
+      description: 'Standard academy admission fee and monthly charges.',
       address: 'PeakForge Strength & Conditioning Academy, Main Jahangira Road, Near Educator School Panjpir, Swabi',
-      email: 'finessfactoryGYm@gmail.com',
+      email: 'admin@peakforge.com',
       phone: '+92 313 9000000',
       whatsapp: '+92 313 9000000',
-      weekdayHours: 'Monday – Saturday: 6:00 AM – 11:30 PM',
-      sundayHours: 'Sunday: 4:00 PM – 10:00 PM',
-      hoursNote: 'PeakForge Accredited S&C Facility',
       facebookUrl: 'https://www.facebook.com/share/1NUvECVRiR/',
     });
-    console.log('✅ Compulsory Gym Fees initialized: Gym Fee = PKR 2,000, Monthly Fee = PKR 3,000');
+    console.log('✅ Platform fees initialized: Admission = PKR 2,000, Monthly = PKR 3,000');
   } else {
     existingSettings.address = 'PeakForge Strength & Conditioning Academy, Main Jahangira Road, Near Educator School Panjpir, Swabi';
-    existingSettings.email = 'finessfactoryGYm@gmail.com';
-    existingSettings.facebookUrl = 'https://www.facebook.com/share/1NUvECVRiR/';
-    existingSettings.weekdayHours = existingSettings.weekdayHours || 'Monday – Saturday: 6:00 AM – 11:30 PM';
-    existingSettings.sundayHours = existingSettings.sundayHours || 'Sunday: 4:00 PM – 10:00 PM';
-    existingSettings.hoursNote = 'PeakForge Accredited S&C Facility';
-    existingSettings.lockerFee = existingSettings.lockerFee || 500;
+    existingSettings.email = 'admin@peakforge.com';
+    existingSettings.facebookUrl = existingSettings.facebookUrl || 'https://www.facebook.com/share/1NUvECVRiR/';
     await existingSettings.save();
-    console.log(`ℹ️  PeakForge Academy Settings updated: Address = Swabi, Email = finessfactoryGYm@gmail.com`);
+    console.log(`ℹ️  PeakForge Academy Settings updated: Address = Swabi, Email = admin@peakforge.com`);
   }
 
   // ─── 5. Seed Single Trainer Profile ────────────────────────────────────────

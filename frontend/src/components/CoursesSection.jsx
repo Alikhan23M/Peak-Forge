@@ -3,13 +3,9 @@ import {
   GraduationCap, Clock, Award, CheckCircle2, ChevronRight,
   BookOpen, Sparkles, Filter, ShieldCheck, ArrowRight, Layers, X, FileText, Users
 } from 'lucide-react';
-import api from '../api/axiosInstance';
+import api, { resolveAssetUrl } from '../api/axiosInstance';
 
-const resolveCourseImage = (url) => {
-  if (!url) return null;
-  if (url.startsWith('http') || url.startsWith('/hero') || url.startsWith('/peakforge')) return url;
-  return `http://localhost:5000${url}`;
-};
+const resolveCourseImage = resolveAssetUrl;
 
 export default function CoursesSection({ onSelectCourse }) {
   const [courses, setCourses] = useState([]);
@@ -116,7 +112,7 @@ export default function CoursesSection({ onSelectCourse }) {
             <span>Loading courses from sports science curriculum...</span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 sm:gap-8">
             {filteredCourses.map((course) => (
               <div
                 key={course._id}

@@ -210,9 +210,9 @@ export default function PeakForgeCertificate({ cert, certRef }) {
 
                 {/* Course Code & Duration (if provided) */}
                 {(cert.courseCode || cert.courseDuration) && (
-                  <div className="inline-flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#141414] bg-[#C8921E]/15 border border-[#C8921E]/40 px-3 py-0.5 rounded-full">
+                  <div className="inline-flex flex-col sm:flex-row flex-wrap items-center justify-center gap-1 sm:gap-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#141414] bg-[#C8921E]/15 border border-[#C8921E]/40 px-3.5 py-1 sm:py-0.5 rounded-xl sm:rounded-full max-w-full">
                     {cert.courseCode && <span>Course Code: {cert.courseCode}</span>}
-                    {cert.courseCode && cert.courseDuration && <span>&bull;</span>}
+                    {cert.courseCode && cert.courseDuration && <span className="hidden sm:inline">&bull;</span>}
                     {cert.courseDuration && <span>Duration: {cert.courseDuration}</span>}
                   </div>
                 )}

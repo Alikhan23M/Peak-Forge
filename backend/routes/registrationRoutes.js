@@ -50,7 +50,7 @@ router.post('/', async (req, res, next) => {
     // 1. Fetch current Compulsory Gym Settings
     let settings = await GymSettings.findOne();
     if (!settings) {
-      settings = await GymSettings.create({ gymFee: 2000, monthlyFee: 3000, lockerFee: 500 });
+      settings = await GymSettings.create({ gymFee: 2000, monthlyFee: 3000 });
     }
     const registeredMonths = Math.max(1, Number(months) || 1);
 
@@ -161,25 +161,42 @@ router.post('/', async (req, res, next) => {
 });
 
 // @route   GET /api/register/my-subscription
-// @desc    Client portal lookup: find registration by email or phone (public)
+// @desc    Client portal lookup: find registrations by email or phone (public)
 // @access  Public
 router.get('/my-subscription', async (req, res, next) => {
   try {
-    const { email, phone } = req.query;
-    if (!email && !phone) {
-      return res.status(400).json({ message: 'Please provide either an email or phone number to look up subscription.' });
+    const rawContact = (req.query.contact || req.query.email || req.query.phone || '').trim();
+    if (!rawContact) {
+      return res.status(400).json({ message: 'Please provide either an email or phone number to look up your enrollments.' });
     }
 
-    const query = {};
-    if (email) query.email = email.toLowerCase().trim();
-    if (phone) query.phone = phone.trim();
+    let registrations = [];
+    if (rawContact.includes('@')) {
+      registrations = await Registration.find({ email: rawContact.toLowerCase() })
+        .populate('planId', 'name duration price features')
+        .populate('courseId', 'title code level duration format certificationIssued')
+        .populate('eventId', 'title eventType date time venue city')
+        .sort({ registeredAt: -1 });
+    } else {
+      const digits = rawContact.replace(/[^0-9]/g, '');
+      if (digits.length < 7) {
+        return res.status(400).json({ message: 'Please enter a valid email address or phone number (at least 7 digits).' });
+      }
+      const tail = digits.slice(-10);
+      const candidates = await Registration.find({ phone: { $exists: true, $ne: null } })
+        .populate('planId', 'name duration price features')
+        .populate('courseId', 'title code level duration format certificationIssued')
+        .populate('eventId', 'title eventType date time venue city')
+        .sort({ registeredAt: -1 });
 
-    const registrations = await Registration.find(query)
-      .populate('planId', 'name duration price features')
-      .sort({ registeredAt: -1 });
+      registrations = candidates.filter((r) => {
+        const rDigits = (r.phone || '').replace(/[^0-9]/g, '');
+        return rDigits && (rDigits === digits || rDigits.endsWith(tail) || digits.endsWith(rDigits.slice(-10)));
+      });
+    }
 
     if (!registrations || registrations.length === 0) {
-      return res.status(404).json({ message: 'No registration found for the provided contact details.' });
+      return res.status(404).json({ message: 'No enrollment or subscription record found for the provided contact details.' });
     }
 
     res.status(200).json(registrations);

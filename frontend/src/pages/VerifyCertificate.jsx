@@ -361,13 +361,13 @@ export default function VerifyCertificate() {
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="w-full sm:w-auto grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-200 transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-200 transition-colors cursor-pointer"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
                   <span>{copied ? 'Link Copied!' : 'Copy Verify Link'}</span>
                 </button>
 
@@ -375,18 +375,18 @@ export default function VerifyCertificate() {
                   type="button"
                   onClick={handleDownloadPng}
                   disabled={downloading}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold uppercase tracking-wider text-white transition-colors cursor-pointer shadow-lg shadow-emerald-600/20 disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold uppercase tracking-wider text-white transition-colors cursor-pointer shadow-lg shadow-emerald-600/20 disabled:opacity-60"
                 >
-                  {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Download className="w-3.5 h-3.5 shrink-0" />}
                   <span>{downloading ? 'Preparing...' : 'Download Certificate'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#E8472A] hover:bg-[#D03B20] text-xs font-bold uppercase tracking-wider text-white transition-colors cursor-pointer shadow-lg shadow-[#E8472A]/20"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-[#E8472A] hover:bg-[#D03B20] text-xs font-bold uppercase tracking-wider text-white transition-colors cursor-pointer shadow-lg shadow-[#E8472A]/20"
                 >
-                  <Printer className="w-3.5 h-3.5" />
+                  <Printer className="w-3.5 h-3.5 shrink-0" />
                   <span>Print / Save PDF</span>
                 </button>
               </div>
@@ -397,8 +397,8 @@ export default function VerifyCertificate() {
 
             {/* Digital QR Notice Bar */}
             <div className="max-w-[980px] mx-auto flex flex-wrap items-center justify-between gap-4 bg-[#1A1A1A] border border-white/10 rounded-2xl p-4 no-print text-xs text-gray-400">
-              <div className="flex items-center gap-2">
-                <QrCode className="w-4 h-4 text-[#D4AF37]" />
+              <div className="flex items-start sm:items-center gap-2.5">
+                <QrCode className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5 sm:mt-0" />
                 <span>Scanning the embedded QR code directs employers and athletic boards directly to this verified PeakForge Academy record.</span>
               </div>
               {certData.expiryDate && (

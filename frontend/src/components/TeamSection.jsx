@@ -4,13 +4,9 @@ import {
   ChevronRight, X, Trophy, BookOpen, Sparkles, Quote, Clock, ZoomIn, Image as ImageIcon
 } from 'lucide-react';
 import { WhatsAppIcon, InstagramIcon } from './SocialIcons';
-import api from '../api/axiosInstance';
+import api, { resolveAssetUrl } from '../api/axiosInstance';
 
-const resolveImageUrl = (url) => {
-  if (!url) return null;
-  if (url.startsWith('http') || url.startsWith('/hero') || url.startsWith('/peakforge')) return url;
-  return `http://localhost:5000${url}`;
-};
+const resolveImageUrl = resolveAssetUrl;
 
 export default function TeamSection() {
   const [faculty, setFaculty] = useState([]);
@@ -77,7 +73,7 @@ export default function TeamSection() {
             <span>Loading faculty profiles...</span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 sm:gap-8">
             {faculty.map((member) => {
               const whatsappNumber = member.whatsapp
                 ? member.whatsapp.replace(/[^0-9]/g, '')

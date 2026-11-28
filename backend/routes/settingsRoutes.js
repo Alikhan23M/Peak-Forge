@@ -10,57 +10,55 @@ const getOrCreateSettings = async () => {
     settings = await GymSettings.create({
       gymFee: 2000,
       monthlyFee: 3000,
-      description: 'Standard compulsory gym fee and monthly maintenance charges.',
+      description: 'Standard academy admission fee and monthly charges.',
       address: 'PeakForge Strength & Conditioning Academy, Main Jahangira Road, Near Educator School Panjpir, Swabi',
-      email: 'finessfactoryGYm@gmail.com',
+      email: 'admin@peakforge.com',
       phone: '+92 313 9000000',
       whatsapp: '+92 313 9000000',
-      weekdayHours: 'Monday – Saturday: 6:00 AM – 11:30 PM',
-      sundayHours: 'Sunday: 4:00 PM – 10:00 PM',
-      hoursNote: 'Men-Only Fitness Facility',
       facebookUrl: 'https://www.facebook.com/share/1NUvECVRiR/',
-      lockerFee: 500,
     });
   } else {
-    // Migrate fields if they were missing in existing document
+    // Migrate legacy fields if still referencing old brand
     let changed = false;
-    if (settings.lockerFee === undefined || settings.lockerFee === null) {
-      settings.lockerFee = 500;
-      changed = true;
-    }
     if (!settings.address || settings.address.startsWith('Fitness Factory Gym')) {
       settings.address = 'PeakForge Strength & Conditioning Academy, Main Jahangira Road, Near Educator School Panjpir, Swabi';
       changed = true;
     }
-    if (!settings.email || settings.email.includes('example.com') || settings.email.includes('fitnessfactorygym.pk')) {
-      settings.email = 'finessfactoryGYm@gmail.com';
+    if (
+      !settings.email ||
+      settings.email.includes('example.com') ||
+      settings.email.includes('fitnessfactory') ||
+      settings.email.includes('finessfactory')
+    ) {
+      settings.email = 'admin@peakforge.com';
       changed = true;
     }
-    if (!settings.facebookUrl) {
+    if (settings.facebookUrl === undefined || settings.facebookUrl === null) {
       settings.facebookUrl = 'https://www.facebook.com/share/1NUvECVRiR/';
-      changed = true;
-    }
-    if (!settings.weekdayHours) {
-      settings.weekdayHours = 'Monday – Saturday: 6:00 AM – 11:30 PM';
-      changed = true;
-    }
-    if (!settings.sundayHours) {
-      settings.sundayHours = 'Sunday: 4:00 PM – 10:00 PM';
-      changed = true;
-    }
-    if (!settings.hoursNote) {
-      settings.hoursNote = 'Men-Only Fitness Facility';
       changed = true;
     }
     if (changed) {
       await settings.save();
+    }
+    const raw = settings.toObject({ getters: false, virtuals: false });
+    if (
+      raw.weekdayHours !== undefined ||
+      raw.sundayHours !== undefined ||
+      raw.hoursNote !== undefined ||
+      raw.lockerFee !== undefined
+    ) {
+      await GymSettings.collection.updateOne(
+        { _id: settings._id },
+        { $unset: { weekdayHours: '', sundayHours: '', hoursNote: '', lockerFee: '' } }
+      );
+      settings = await GymSettings.findById(settings._id);
     }
   }
   return settings;
 };
 
 // @route   GET /api/settings
-// @desc    Get current gym compulsory fees, contact info, and opening hours (public)
+// @desc    Get current platform fees, contact info, and social channels (public)
 // @access  Public
 router.get('/', async (req, res, next) => {
   try {
@@ -72,26 +70,24 @@ router.get('/', async (req, res, next) => {
 });
 
 // @route   PUT /api/settings
-// @desc    Update compulsory gym fee, opening hours, address, contacts & social links (admin only)
+// @desc    Update platform fees, address, contacts & social links (admin only)
 // @access  Protected
 router.put('/', protect, async (req, res, next) => {
   try {
     const {
       gymFee,
       monthlyFee,
-      lockerFee,
       description,
       address,
       email,
       phone,
       whatsapp,
-      weekdayHours,
-      sundayHours,
-      hoursNote,
       facebookUrl,
       instagramUrl,
       youtubeUrl,
       twitterUrl,
+      tiktokUrl,
+      linkedinUrl,
     } = req.body;
 
     let settings = await GymSettings.findOne();
@@ -101,7 +97,6 @@ router.put('/', protect, async (req, res, next) => {
 
     if (gymFee !== undefined) settings.gymFee = Math.max(0, Number(gymFee));
     if (monthlyFee !== undefined) settings.monthlyFee = Math.max(0, Number(monthlyFee));
-    if (lockerFee !== undefined) settings.lockerFee = Math.max(0, Number(lockerFee));
     if (description !== undefined) settings.description = description;
 
     if (address !== undefined) settings.address = address;
@@ -109,20 +104,18 @@ router.put('/', protect, async (req, res, next) => {
     if (phone !== undefined) settings.phone = phone;
     if (whatsapp !== undefined) settings.whatsapp = whatsapp;
 
-    if (weekdayHours !== undefined) settings.weekdayHours = weekdayHours;
-    if (sundayHours !== undefined) settings.sundayHours = sundayHours;
-    if (hoursNote !== undefined) settings.hoursNote = hoursNote;
-
-    if (facebookUrl !== undefined) settings.facebookUrl = facebookUrl;
-    if (instagramUrl !== undefined) settings.instagramUrl = instagramUrl;
-    if (youtubeUrl !== undefined) settings.youtubeUrl = youtubeUrl;
-    if (twitterUrl !== undefined) settings.twitterUrl = twitterUrl;
+    if (facebookUrl !== undefined) settings.facebookUrl = String(facebookUrl).trim();
+    if (instagramUrl !== undefined) settings.instagramUrl = String(instagramUrl).trim();
+    if (youtubeUrl !== undefined) settings.youtubeUrl = String(youtubeUrl).trim();
+    if (twitterUrl !== undefined) settings.twitterUrl = String(twitterUrl).trim();
+    if (tiktokUrl !== undefined) settings.tiktokUrl = String(tiktokUrl).trim();
+    if (linkedinUrl !== undefined) settings.linkedinUrl = String(linkedinUrl).trim();
 
     settings.updatedAt = Date.now();
 
     const saved = await settings.save();
     res.status(200).json({
-      message: 'Gym settings and opening hours updated successfully.',
+      message: 'Platform settings updated successfully.',
       settings: saved,
     });
   } catch (err) {

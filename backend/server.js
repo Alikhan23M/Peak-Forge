@@ -14,6 +14,7 @@ const trainerRoutes = require('./routes/trainerRoutes');
 const issuedCertRoutes = require('./routes/issuedCertRoutes');
 const courseRoutes = require('./routes/courseRoutes');
 const eventRoutes = require('./routes/eventRoutes');
+const inquiryRoutes = require('./routes/inquiryRoutes');
 
 // Connect to MongoDB
 connectDB();
@@ -21,9 +22,14 @@ connectDB();
 const app = express();
 
 // ─── Core Middleware ───────────────────────────────────────────────────────────
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: 'http://localhost:5173',
+    origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
     credentials: true,
   })
 );
@@ -43,6 +49,7 @@ app.use('/api/trainers', trainerRoutes);
 app.use('/api/issued-certs', issuedCertRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/events', eventRoutes);
+app.use('/api/inquiries', inquiryRoutes);
 
 // ─── Health Check ──────────────────────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

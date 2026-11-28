@@ -1,5 +1,5 @@
 import React from 'react';
-import { Target, Users, Dumbbell, Award, Flame, Check, ShieldCheck, Sparkles, BookOpen, Layers } from 'lucide-react';
+import { Check, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function AboutSection() {

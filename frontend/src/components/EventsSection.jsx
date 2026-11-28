@@ -66,7 +66,7 @@ export default function EventsSection({ onSelectEvent }) {
             <span>New national workshops are currently being scheduled. Check back soon!</span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 sm:gap-8">
             {events.map((ev) => {
               const isFree = !ev.price || ev.price === 0;
               const seatsPercentage = ev.seatsTotal > 0

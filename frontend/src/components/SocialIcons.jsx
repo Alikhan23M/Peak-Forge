@@ -51,3 +51,114 @@ export function WhatsAppIcon({ className = 'w-4 h-4' }) {
     </svg>
   );
 }
+
+export function TikTokIcon({ className = 'w-4 h-4' }) {
+  return (
+    <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.76a4.85 4.85 0 0 1-1.01-.07Z" />
+    </svg>
+  );
+}
+
+export function LinkedInIcon({ className = 'w-4 h-4' }) {
+  return (
+    <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" />
+    </svg>
+  );
+}
+
+export const SOCIAL_PLATFORM_CONFIGS = [
+  {
+    key: 'facebookUrl',
+    label: 'Facebook',
+    placeholder: 'https://facebook.com/peakforge',
+    Icon: FacebookIcon,
+    badgeClass: 'bg-blue-600/20 hover:bg-blue-600 text-blue-400 hover:text-white border-blue-500/30',
+  },
+  {
+    key: 'instagramUrl',
+    label: 'Instagram',
+    placeholder: 'https://instagram.com/peakforge',
+    Icon: InstagramIcon,
+    badgeClass: 'bg-pink-600/20 hover:bg-pink-600 text-pink-400 hover:text-white border-pink-500/30',
+  },
+  {
+    key: 'youtubeUrl',
+    label: 'YouTube',
+    placeholder: 'https://youtube.com/@peakforge',
+    Icon: YoutubeIcon,
+    badgeClass: 'bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border-red-500/30',
+  },
+  {
+    key: 'twitterUrl',
+    label: 'X (Twitter)',
+    placeholder: 'https://x.com/peakforge',
+    Icon: TwitterIcon,
+    badgeClass: 'bg-white/10 hover:bg-white hover:text-black text-gray-200 border-white/20',
+  },
+  {
+    key: 'tiktokUrl',
+    label: 'TikTok',
+    placeholder: 'https://tiktok.com/@peakforge',
+    Icon: TikTokIcon,
+    badgeClass: 'bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-black border-cyan-500/30',
+  },
+  {
+    key: 'linkedinUrl',
+    label: 'LinkedIn',
+    placeholder: 'https://linkedin.com/company/peakforge',
+    Icon: LinkedInIcon,
+    badgeClass: 'bg-sky-600/20 hover:bg-sky-600 text-sky-400 hover:text-white border-sky-500/30',
+  },
+];
+
+/** Ensure user-entered social links work as external URLs even if protocol was omitted. */
+export function normalizeExternalUrl(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+/** Return active social channel descriptors based on admin-configured settings. */
+export function getActiveSocialLinks(settings, { includeWhatsapp = true } = {}) {
+  const links = [];
+
+  if (settings?.facebookUrl?.trim()) {
+    const fb = SOCIAL_PLATFORM_CONFIGS[0];
+    links.push({
+      key: fb.key,
+      label: fb.label,
+      href: normalizeExternalUrl(settings.facebookUrl),
+      Icon: fb.Icon,
+      badgeClass: fb.badgeClass,
+    });
+  }
+
+  if (includeWhatsapp && settings?.whatsapp?.trim()) {
+    const cleanWhatsapp = settings.whatsapp.replace(/[^0-9]/g, '');
+    if (cleanWhatsapp) {
+      links.push({
+        key: 'whatsapp',
+        label: 'WhatsApp',
+        href: `https://wa.me/${cleanWhatsapp}`,
+        Icon: WhatsAppIcon,
+        badgeClass: 'bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white border-emerald-500/30',
+      });
+    }
+  }
+
+  for (const cfg of SOCIAL_PLATFORM_CONFIGS.slice(1)) {
+    if (settings?.[cfg.key]?.trim()) {
+      links.push({
+        key: cfg.key,
+        label: cfg.label,
+        href: normalizeExternalUrl(settings[cfg.key]),
+        Icon: cfg.Icon,
+        badgeClass: cfg.badgeClass,
+      });
+    }
+  }
+
+  return links;
+}

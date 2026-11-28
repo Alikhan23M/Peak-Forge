@@ -151,18 +151,20 @@ export default function AdminLogin() {
           </button>
         </form>
 
-        {/* Demo Credentials Auto-Fill Button */}
-        <div className="mt-8 pt-6 border-t border-white/10 text-center">
-          <p className="text-xs text-gray-400 mb-2">Seeded Admin Account:</p>
-          <button
-            type="button"
-            onClick={handleFillDemoCredentials}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-[#E8472A] font-semibold transition-colors cursor-pointer"
-          >
-            <KeyRound className="w-3.5 h-3.5" />
-            <span>Fill Default Seed Credentials</span>
-          </button>
-        </div>
+        {/* Demo Credentials Auto-Fill Button (Local Development Only) */}
+        {import.meta.env.DEV && (
+          <div className="mt-8 pt-6 border-t border-white/10 text-center">
+            <p className="text-xs text-gray-400 mb-2">Seeded Admin Account:</p>
+            <button
+              type="button"
+              onClick={handleFillDemoCredentials}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-[#E8472A] font-semibold transition-colors cursor-pointer"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>Fill Default Seed Credentials</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
