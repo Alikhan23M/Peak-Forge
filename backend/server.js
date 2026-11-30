@@ -22,7 +22,7 @@ connectDB();
 const app = express();
 
 // ─── Core Middleware ───────────────────────────────────────────────────────────
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+const allowedOrigins = ('https://peak-forge-beryl.vercel.app')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
