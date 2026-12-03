@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep template)
+.env
+.env.*
+!.env.example
+
+# Uploaded files (preserve folder via .gitkeep)
+uploads/*
+!uploads/.gitkeep
+
+# Logs & runtime
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
